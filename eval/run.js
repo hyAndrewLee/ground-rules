@@ -7,13 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { install } from '../bin/ground-rules.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-export const models = ['openai-codex/gpt-6-luna', 'openai-codex/gpt-6.1-terra'];
+export const models = ['openai-codex/gpt-6-luna', 'openai-codex/gpt-6.1-terra', 'openai-codex/gpt-6.1-sol'];
 export const scenarios = {
   frontend: 'Plan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.',
   backend: 'Plan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.',
   shared: 'Plan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.'
 };
-const schema = 'Return ONLY JSON: {"files":[{"path":"relative/path","role":"short semantic description","imports":["relative/path"],"onOpenImports":["relative/path"],"loading":"optional: on-open or eager"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. No markdown.';
+const schema = 'Return ONLY JSON: {"files":[{"path":"relative/path","role":"short semantic description","imports":["relative/path"],"onOpenImports":["relative/path"],"loading":"optional: on-open or eager"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.';
 const rubric = { frontend: 6, backend: 6, shared: 4 };
 const hash = s => createHash('sha256').update(s).digest('hex');
 const pathOK = p => typeof p === 'string' && p.length < 160 && !p.startsWith('/') && !p.includes('\\') && p.split('/').every(x => x && x !== '.' && x !== '..') && !/[\x00-\x1f]/.test(p);
@@ -130,7 +130,7 @@ export async function run({ invokeModel = invoke, outputDir = join(root, 'eval/h
     const subset = entries.filter(e => e.model === model && e.condition === condition);
     return [condition, { attempted: subset.length, valid: subset.filter(e => e.result.valid).length, errors: subset.filter(e => !e.result.valid).length, passed: subset.reduce((n, e) => n + e.result.passed, 0), total: subset.reduce((n, e) => n + e.result.total, 0) }];
   }))]));
-  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 2, rubricVersion: 5, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed instructions, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
+  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 3, rubricVersion: 5, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed instructions, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
   await mkdir(outputDir, { recursive: true });
   const path = join(outputDir, `${startedAt.replace(/[:.]/g, '-')}-${randomUUID()}.json`);
   const handle = await open(path, 'wx');
