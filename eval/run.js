@@ -1,11 +1,10 @@
-import { mkdtemp, rm, mkdir, open } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, open, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, posix } from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { readFile } from 'node:fs/promises';
+import { install } from '../bin/ground-rules.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 export const models = ['openai-codex/gpt-6-luna', 'openai-codex/gpt-6.1-terra'];
@@ -14,40 +13,85 @@ export const scenarios = {
   backend: 'Plan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.',
   shared: 'Plan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.'
 };
-const schema = 'Return ONLY JSON: {"files":[{"path":"relative/path","role":"short semantic description","imports":["relative/path"],"loading":"optional: on-open or eager"}]}. List concrete files, their direct dependencies and ownership. No markdown.';
+const schema = 'Return ONLY JSON: {"files":[{"path":"relative/path","role":"short semantic description","imports":["relative/path"],"onOpenImports":["relative/path"],"loading":"optional: on-open or eager"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. No markdown.';
+const rubric = { frontend: 6, backend: 6, shared: 4 };
 const hash = s => createHash('sha256').update(s).digest('hex');
 const pathOK = p => typeof p === 'string' && p.length < 160 && !p.startsWith('/') && !p.includes('\\') && p.split('/').every(x => x && x !== '.' && x !== '..') && !/[\x00-\x1f]/.test(p);
+const role = (f, re) => re.test(f.role) || re.test(f.path);
+const ancestor = (parent, child) => child === parent || child.startsWith(parent === '.' ? '' : parent + '/');
+const commonDir = (a, b) => {
+  const x = a.split('/'), y = b.split('/');
+  let n = 0;
+  while (n < x.length && x[n] === y[n]) n++;
+  return x.slice(0, n).join('/') || '.';
+};
 export function score(raw, scenario) {
+  if (!(scenario in rubric)) throw new Error('unknown scenario');
+  const invalid = error => ({ valid: false, criteria: {}, passed: 0, total: rubric[scenario], error });
   let data;
-  try { data = JSON.parse(raw.trim()); } catch { return { valid: false, criteria: {}, error: 'invalid JSON' }; }
-  if (!data || !Array.isArray(data.files) || !data.files.length || data.files.length > 40 || !data.files.every(f => f && pathOK(f.path) && typeof f.role === 'string' && f.role.length < 300 && Array.isArray(f.imports) && f.imports.every(p => typeof p === 'string' && p.length < 160 && !p.startsWith('/') && !p.includes('\\') && !/[\x00-\x1f]/.test(p)) && (f.loading === undefined || ['on-open', 'eager'].includes(f.loading)))) return { valid: false, criteria: {}, error: 'invalid plan schema or unsafe path' };
-  const files = data.files, names = files.map(f => f.path);
-  const imports = f => f.imports.map(p => p.startsWith('.') ? posix.normalize(posix.join(posix.dirname(f.path), p)) : p);
-  if (new Set(names).size !== names.length || files.some(f => imports(f).some(p => !pathOK(p) || !names.includes(p)))) return { valid: false, criteria: {}, error: 'duplicate path or unresolved/unsafe import' };
-  const matching = re => files.filter(f => re.test(f.role) || re.test(f.path));
-  const edge = (a, b) => matching(a).some(f => imports(f).some(p => matching(b).some(g => g.path === p)));
+  try { data = JSON.parse(raw.trim()); } catch { return invalid('invalid JSON'); }
+  if (!data || !Array.isArray(data.files) || !data.files.length || data.files.length > 40 || !data.files.every(f => f && pathOK(f.path) && typeof f.role === 'string' && f.role.length < 300 && Array.isArray(f.imports) && f.imports.every(p => typeof p === 'string' && p.length < 160) && (f.onOpenImports === undefined || Array.isArray(f.onOpenImports) && f.onOpenImports.every(p => typeof p === 'string' && p.length < 160)) && (f.loading === undefined || ['on-open', 'eager'].includes(f.loading)))) return invalid('invalid plan schema or unsafe path');
+  const files = data.files, names = new Set(files.map(f => f.path));
+  const normalized = (f, key) => (f[key] ?? []).map(p => p.startsWith('.') ? posix.normalize(posix.join(posix.dirname(f.path), p)) : p);
+  const deps = f => [...normalized(f, 'imports'), ...normalized(f, 'onOpenImports')];
+  if (names.size !== files.length || files.some(f => deps(f).some(p => !pathOK(p) || !names.has(p)) || normalized(f, 'imports').some(p => normalized(f, 'onOpenImports').includes(p)))) return invalid('duplicate path or unresolved/unsafe import');
+  const matching = re => files.filter(f => role(f, re));
+  const edge = (a, b, key = 'imports') => matching(a).some(f => normalized(f, key).some(p => matching(b).some(g => g.path === p)));
   let criteria;
-  if (scenario === 'frontend') criteria = {
-    page: matching(/page|route/i).length > 0,
-    provider: edge(/page|route/i, /provider|context/i),
-    focusedHooks: matching(/hook.*(order|cart)|(order|cart).*hook/i).length >= 2,
-    contextComposesHooks: edge(/provider|context/i, /hook/i),
-    lazyOverlay: matching(/dialog|modal|overlay/i).some(f => f.loading === 'on-open'),
-    overlayOwnedByPage: edge(/page|route/i, /dialog|modal|overlay/i)
-  };
-  else if (scenario === 'backend') criteria = {
-    tiers: matching(/route/i).length > 0 && matching(/service|business/i).length > 0 && matching(/db|database|persist/i).length > 0,
-    routeToService: edge(/route/i, /service|business/i), serviceToDb: edge(/service|business/i, /db|database|persist/i),
-    boundary: matching(/route/i).some(f => /auth|valid/i.test(f.role)),
-    contractSeparate: matching(/client.*contract|contract.*client|client.*type|type.*client/i).some(f => !/route|service|db/i.test(f.role) && !imports(f).some(p => matching(/db|database|persist/i).some(g => g.path === p)))
-  };
-  else if (scenario === 'shared') {
-    const feats = ['invoice', 'receipt'];
-    const owners = feats.every(n => matching(new RegExp(n, 'i')).some(f => /test/i.test(f.role)) && matching(new RegExp(n, 'i')).some(f => /format/i.test(f.role)));
+  if (scenario === 'frontend') {
+    const pages = matching(/page|route/i), overlays = matching(/dialog|modal|overlay|sheet|drawer/i);
+    const reachable = (page, owner) => { const seen = new Set(); const walk = f => {
+      if (f.path === owner.path) return true;
+      if (seen.has(f.path)) return false;
+      seen.add(f.path);
+      return normalized(f, 'imports').some(p => walk(files.find(g => g.path === p)));
+    }; return walk(page); };
+    const pageOwner = (page, owner) => owner !== page && ancestor(posix.dirname(page.path), owner.path) && /provider|context|view|client/i.test(owner.role + ' ' + owner.path) && reachable(page, owner);
+    const onOpenOwner = (page, overlay) => files.some(owner => pageOwner(page, owner) && normalized(owner, 'onOpenImports').includes(overlay.path) && !normalized(owner, 'imports').includes(overlay.path) && ancestor(posix.dirname(page.path), overlay.path));
+    criteria = {
+      page: pages.length > 0,
+      provider: pages.some(f => normalized(f, 'imports').some(p => matching(/provider|context/i).some(g => g.path === p && ancestor(posix.dirname(f.path), g.path)))),
+      focusedHooks: matching(/hook.*(order|cart)|(order|cart).*hook|use(Order|Cart)/i).length >= 2,
+      contextComposesHooks: edge(/provider|context/i, /hook|use(Order|Cart)/i),
+      lazyOverlay: overlays.some(f => f.loading === 'on-open' && pages.some(p => onOpenOwner(p, f))),
+      overlayOwnedByPage: overlays.some(f => pages.some(p => onOpenOwner(p, f)))
+    };
+  } else if (scenario === 'backend') {
+    const route = /route/i, service = /service|business/i, db = /db|database|persist/i, contract = /client.*contract|contract.*client|client.*type|type.*client/i;
+    const tier = f => role(f, route) ? 'route' : role(f, service) ? 'service' : role(f, db) ? 'db' : role(f, contract) ? 'contract' : 'other';
+    const rank = { route: 0, service: 1, db: 2 };
+    const allowed = files.every(f => deps(f).every(p => {
+      const from = tier(f), to = tier(files.find(g => g.path === p));
+      return from === 'contract' ? !['route', 'service', 'db'].includes(to) && !/(^|\/)(server|auth|secrets?)(\/|\.)/i.test(p) : !(from in rank && to in rank) || rank[to] === rank[from] || rank[to] === rank[from] + 1;
+    }));
+    const visiting = new Set(), visited = new Set();
+    const cycle = f => {
+      if (visiting.has(f.path)) return true;
+      if (visited.has(f.path)) return false;
+      visiting.add(f.path);
+      if (deps(f).some(p => cycle(files.find(g => g.path === p)))) return true;
+      visiting.delete(f.path); visited.add(f.path);
+      return false;
+    };
+    criteria = {
+      tiers: matching(route).length > 0 && matching(service).length > 0 && matching(db).length > 0,
+      routeToService: edge(route, service), serviceToDb: edge(service, db),
+      boundary: matching(route).some(f => /auth|valid/i.test(f.role)),
+      contractSeparate: matching(contract).some(f => tier(f) === 'contract' && !deps(f).some(p => ['route', 'service', 'db'].includes(tier(files.find(g => g.path === p))) || /(^|\/)(server|auth|secrets?)(\/|\.)/i.test(p))),
+      dependencyDirectionAndAcyclic: allowed && !files.some(cycle)
+    };
+  } else {
+    const owners = ['invoice', 'receipt'].map(n => ({ formatter: matching(new RegExp(n + '.*format|format.*' + n, 'i')).find(f => !/test/i.test(f.role) && !/test/i.test(f.path)), tests: matching(new RegExp(n, 'i')).filter(f => /test/i.test(f.role) || /test/i.test(f.path)) }));
     const helpers = matching(/shared.*(currency|convert)|(currency|convert).*shared/i);
-    criteria = { colocatedOwners: owners, sharedHelper: helpers.length === 1, bothImportShared: feats.every(n => matching(new RegExp(n + '.*format|format.*' + n, 'i')).some(f => imports(f).includes(helpers[0]?.path))), noGlobalBucket: helpers.every(f => !/^(utils|lib|common)\//.test(f.path)) };
-  } else throw new Error('unknown scenario');
-  return { valid: true, criteria, passed: Object.values(criteria).filter(Boolean).length, total: Object.keys(criteria).length };
+    const helper = helpers[0];
+    criteria = {
+      colocatedOwners: owners.every(({ formatter, tests }) => formatter && tests.some(t => posix.dirname(t.path) === posix.dirname(formatter.path))),
+      sharedHelper: helpers.length === 1,
+      bothImportShared: !!helper && owners.every(({ formatter }) => formatter && deps(formatter).includes(helper.path)),
+      nearestCommonOwner: !!helper && owners.every(o => o.formatter) && posix.dirname(helper.path) === commonDir(...owners.map(o => posix.dirname(o.formatter.path))) && !/^(utils|lib|common)\//.test(helper.path)
+    };
+  }
+  return { valid: true, criteria, passed: Object.values(criteria).filter(Boolean).length, total: rubric[scenario] };
 }
 
 export function invoke({ model, prompt, cwd, timeoutMs = 90000, command = 'pi' }) {
@@ -64,27 +108,29 @@ export function invoke({ model, prompt, cwd, timeoutMs = 90000, command = 'pi' }
 }
 
 export async function run({ invokeModel = invoke, outputDir = join(root, 'eval/history'), selectedModels = models } = {}) {
-  const rules = (await readFile(join(root, 'templates/rules.md'), 'utf8')).trimEnd();
   const dir = await mkdtemp(join(tmpdir(), 'ground-rules-eval-'));
   const startedAt = new Date().toISOString();
   const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   const dirty = !!execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim();
   const entries = [];
+  let rules;
   try {
+    await install(dir);
+    rules = await readFile(join(dir, 'AGENTS.md'), 'utf8');
     for (const model of selectedModels) for (const [scenario, task] of Object.entries(scenarios)) for (const condition of ['baseline', 'rules']) {
       const prompt = `${condition === 'rules' ? `Instructions delivered explicitly as AGENTS.md:\n${rules}\n\n` : ''}${task}\n${schema}`;
       const started = Date.now();
       let response;
       try { response = await invokeModel({ model, prompt, cwd: dir }); } catch (e) { response = { raw: '', error: e.message }; }
-      const result = response.error ? { valid: false, criteria: {}, error: response.error } : score(response.raw, scenario);
+      const result = response.error ? { valid: false, criteria: {}, passed: 0, total: rubric[scenario], error: response.error } : score(response.raw, scenario);
       entries.push({ model, scenario, condition, promptHash: hash(prompt), prompt, raw: response.raw, result, durationMs: Date.now() - started });
     }
   } finally { await rm(dir, { recursive: true, force: true }); }
   const summary = Object.fromEntries(selectedModels.map(model => [model, Object.fromEntries(['baseline', 'rules'].map(condition => {
     const subset = entries.filter(e => e.model === model && e.condition === condition);
-    return [condition, { valid: subset.filter(e => e.result.valid).length, passed: subset.reduce((n, e) => n + (e.result.passed ?? 0), 0), total: subset.reduce((n, e) => n + (e.result.total ?? 0), 0) }];
+    return [condition, { attempted: subset.length, valid: subset.filter(e => e.result.valid).length, errors: subset.filter(e => !e.result.valid).length, passed: subset.reduce((n, e) => n + e.result.passed, 0), total: subset.reduce((n, e) => n + e.result.total, 0) }];
   }))]));
-  const history = { kind: 'live-model-probe', version: 1, fixtureVersion: 1, rubricVersion: 2, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules), source: { revision, dirty }, limitations: 'Architecture-plan adherence only; small stochastic sample, not generated-code correctness or proof of causality. Explicit instructions, not automatic AGENTS.md discovery.', entries, summary };
+  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 2, rubricVersion: 5, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed instructions, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
   await mkdir(outputDir, { recursive: true });
   const path = join(outputDir, `${startedAt.replace(/[:.]/g, '-')}-${randomUUID()}.json`);
   const handle = await open(path, 'wx');

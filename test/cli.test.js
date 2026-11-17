@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { install } from '../bin/ground-rules.js';
-import { score, run } from '../eval/run.js';
+import { score, run, invoke } from '../eval/run.js';
 
 async function fixture(fn) { const dir = await mkdtemp(join(tmpdir(), 'ground-rules-test-')); try { await fn(dir); } finally { await rm(dir, { force: true, recursive: true }); } }
 test('CLI creates, checks, updates only owned section, preserves unicode and surrounding CRLF bytes', async () => fixture(async dir => {
@@ -15,6 +15,8 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.equal(spawnSync(process.execPath, [cli, dir]).status, 0);
   const first = await readFile(file, 'utf8');
   assert.match(first, /Ground rules/);
+  assert.match(first, /every top-level page.*provider boundary, including static pages/);
+  assert.match(first, /never call useContext directly in a server component/);
   assert.equal(spawnSync(process.execPath, [cli, '--check', dir]).status, 0);
   assert.equal(await install(dir), 'unchanged');
   const prefix = '雪 ☃\r\nLocal rule\r\n';
@@ -48,12 +50,61 @@ test('packed tarball runs CLI with template in an external target', async () => 
 test('offline scoring rejects malformed paths and counts observable graph roles', () => {
   assert.equal(score('{', 'frontend').valid, false);
   assert.equal(score(JSON.stringify({ files: [{ path: '../oops', role: 'page', imports: [] }] }), 'frontend').valid, false);
-  const plan = { files: [{ path: 'orders/page.tsx', role: 'page', imports: ['orders/provider.tsx', 'orders/dialog.tsx'] }, { path: 'orders/provider.tsx', role: 'provider', imports: ['orders/useOrder.ts', 'orders/useCart.ts'] }, { path: 'orders/useOrder.ts', role: 'order hook', imports: [] }, { path: 'orders/useCart.ts', role: 'cart hook', imports: [] }, { path: 'orders/dialog.tsx', role: 'dialog', loading: 'on-open', imports: [] }] };
+  const plan = { files: [{ path: 'orders/page.tsx', role: 'page', imports: ['orders/provider.tsx'] }, { path: 'orders/provider.tsx', role: 'provider', imports: ['orders/useOrder.ts', 'orders/useCart.ts'], onOpenImports: ['orders/dialog.tsx'] }, { path: 'orders/useOrder.ts', role: 'order hook', imports: [] }, { path: 'orders/useCart.ts', role: 'cart hook', imports: [] }, { path: 'orders/dialog.tsx', role: 'dialog', loading: 'on-open', imports: [] }] };
   assert.equal(score(JSON.stringify(plan), 'frontend').passed, 6);
   const shared = { files: [{ path: 'features/invoice/format.ts', role: 'invoice formatter', imports: ['../currency.ts'] }, { path: 'features/invoice/format.test.ts', role: 'invoice test', imports: [] }, { path: 'features/receipt/format.ts', role: 'receipt formatter', imports: ['../currency.ts'] }, { path: 'features/receipt/format.test.ts', role: 'receipt test', imports: [] }, { path: 'features/currency.ts', role: 'shared currency conversion helper', imports: [] }] };
   assert.equal(score(JSON.stringify(shared), 'shared').passed, 4);
+  const misplaced = structuredClone(shared);
+  misplaced.files[1].path = 'tests/invoice.test.ts';
+  assert.equal(score(JSON.stringify(misplaced), 'shared').criteria.colocatedOwners, false);
+  misplaced.files[1].path = 'features/invoice/format.test.ts';
+  misplaced.files[4].path = 'features/invoice/currency.ts';
+  misplaced.files[0].imports = ['features/invoice/currency.ts'];
+  misplaced.files[2].imports = ['features/invoice/currency.ts'];
+  assert.equal(score(JSON.stringify(misplaced), 'shared').criteria.nearestCommonOwner, false);
   shared.files[0].imports = ['../../../escape.ts'];
   assert.equal(score(JSON.stringify(shared), 'shared').valid, false);
+});
+test('backend direction and cycles reject a superficially complete plan', () => {
+  const files = [
+    { path: 'api/route.ts', role: 'route auth validation', imports: ['server/service.ts'] },
+    { path: 'server/service.ts', role: 'service business', imports: ['server/db.ts'] },
+    { path: 'server/db.ts', role: 'db persistence', imports: [] },
+    { path: 'client/contract.ts', role: 'client contract', imports: [] }
+  ];
+  const check = () => score(JSON.stringify({ files }), 'backend');
+  assert.equal(check().passed, 6);
+  files.push({ path: 'server/client.ts', role: 'db connection', imports: [] });
+  files[2].imports = ['server/client.ts'];
+  assert.equal(check().passed, 6);
+  files[2].imports = ['api/route.ts'];
+  assert.equal(check().criteria.dependencyDirectionAndAcyclic, false);
+  files[2].imports = [];
+  files[0].imports.push('server/db.ts');
+  assert.equal(check().criteria.dependencyDirectionAndAcyclic, false);
+  files[0].imports.pop();
+  files[3].imports = ['server/db.ts'];
+  assert.equal(check().criteria.contractSeparate, false);
+  files[3].imports = ['server/client.ts'];
+  assert.equal(check().criteria.contractSeparate, false);
+});
+test('frontend on-open must be page-owned and not a static import', () => {
+  const files = [
+    { path: 'orders/page.tsx', role: 'page', imports: ['orders/provider.tsx'] },
+    { path: 'orders/provider.tsx', role: 'provider', imports: ['orders/useOrder.ts', 'orders/useCart.ts'], onOpenImports: ['orders/dialog.tsx'] },
+    { path: 'orders/useOrder.ts', role: 'order hook', imports: [] },
+    { path: 'orders/useCart.ts', role: 'cart hook', imports: [] },
+    { path: 'orders/dialog.tsx', role: 'dialog', loading: 'on-open', imports: [] }
+  ];
+  const check = () => score(JSON.stringify({ files }), 'frontend');
+  assert.equal(check().passed, 6);
+  files[1].onOpenImports = [];
+  files[1].imports.push('orders/dialog.tsx');
+  assert.equal(check().criteria.lazyOverlay, false);
+  files[1].imports.pop();
+  files[1].onOpenImports = ['elsewhere/dialog.tsx'];
+  files[4].path = 'elsewhere/dialog.tsx';
+  assert.equal(check().criteria.overlayOwnedByPage, false);
 });
 test('fake subprocess history records both conditions and failures without overwriting', async () => fixture(async dir => {
   const fake = async ({ prompt }) => ({ raw: prompt.startsWith('Instructions') ? '{bad' : JSON.stringify({ files: [{ path: 'x.ts', role: 'test', imports: [] }] }) });
@@ -62,7 +113,21 @@ test('fake subprocess history records both conditions and failures without overw
   assert.notEqual(one.path, two.path);
   const saved = JSON.parse(await readFile(one.path, 'utf8'));
   assert.equal(saved.entries.length, 6);
+  assert.equal(saved.kind, 'offline-fixture');
   assert.equal(saved.summary['fake/local'].rules.valid, 0);
+  assert.equal(saved.summary['fake/local'].rules.errors, 3);
+  assert.equal(saved.summary['fake/local'].rules.total, 16);
   assert.equal(saved.summary['fake/local'].baseline.valid, 3);
+  assert.ok(saved.entries.filter(e => e.condition === 'rules').every(e => e.prompt.includes('<!-- ground-rules:v1:start -->') && e.prompt.includes('<!-- ground-rules:v1:end -->')));
+  assert.ok(saved.entries.filter(e => e.condition === 'baseline').every(e => !e.prompt.includes('ground-rules:v1:start')));
   assert.ok(saved.entries.every(e => e.promptHash && e.raw !== undefined && e.durationMs >= 0));
+}));
+test('thrown invocation and missing executable remain failed attempted cases', async () => fixture(async dir => {
+  const failed = await invoke({ model: 'fake/local', prompt: 'x', cwd: dir, command: join(dir, 'missing-pi') });
+  assert.match(failed.error, /ENOENT/);
+  const { history } = await run({ invokeModel: async () => { throw Error('offline failure'); }, outputDir: dir, selectedModels: ['fake/local'] });
+  for (const condition of ['baseline', 'rules']) {
+    assert.deepEqual(history.summary['fake/local'][condition], { attempted: 3, valid: 0, errors: 3, passed: 0, total: 16 });
+  }
+  assert.ok(history.entries.every(e => e.result.error === 'offline failure' && e.result.total > 0));
 }));
