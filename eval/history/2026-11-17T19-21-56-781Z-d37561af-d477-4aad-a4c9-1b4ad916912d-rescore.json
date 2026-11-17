@@ -1,0 +1,580 @@
+{
+  "kind": "offline-rescore",
+  "startedAt": "2026-11-17T19:21:56.781Z",
+  "rubricVersion": 7,
+  "input": {
+    "path": "eval/history/2026-11-17T19-16-38-471Z-86727bac-8d0d-4a1f-9b5a-51a859623815.json",
+    "sha256": "c61fdc2513eb0fa6270f8970db298395b61894efc9e70190a324ccd67c04c835",
+    "rubricVersion": 6
+  },
+  "source": {
+    "revision": "82a043875de4daa823231b9dc482b9ae3e2db61f",
+    "dirty": false
+  },
+  "models": [
+    "openai-codex/gpt-6-luna",
+    "openai-codex/gpt-6.1-terra",
+    "openai-codex/gpt-6.1-sol"
+  ],
+  "entries": [
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "frontend",
+      "condition": "baseline",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server orders page that statically renders the page-scoped client provider\",\"imports\":[\"app/orders/orders-provider.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/orders-provider.tsx\",\"role\":\"Page-scoped client provider and view; dynamically loads the edit-order dialog only when opened\",\"imports\":[\"app/orders/orders-context.tsx\",\"app/orders/orders-view.tsx\",\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\"],\"onOpenImports\":[\"app/orders/edit-order-dialog.tsx\"]},{\"path\":\"app/orders/orders-context.tsx\",\"role\":\"Page-scoped context for order and cart state\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/orders-view.tsx\",\"role\":\"Orders list and edit-dialog trigger UI\",\"imports\":[\"app/orders/orders-context.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/use-orders.ts\",\"role\":\"Focused hook for loading and updating orders\",\"imports\":[\"app/orders/orders-context.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/use-cart.ts\",\"role\":\"Focused hook for cart state and order-item changes\",\"imports\":[\"app/orders/orders-context.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"Keyboard-accessible edit-order dialog; loads order details when opened\",\"imports\":[\"app/orders/orders-context.tsx\",\"app/orders/use-orders.ts\"],\"onOpenImports\":[\"app/orders/order-details.tsx\"],\"loading\":\"on-open\"},{\"path\":\"app/orders/order-details.tsx\",\"role\":\"Order detail form content rendered inside the opened edit dialog\",\"imports\":[\"app/orders/use-cart.ts\"],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "frontend",
+      "condition": "rules",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server page that renders the orders client boundary\",\"imports\":[\"app/orders/orders-provider.tsx\"]},{\"path\":\"app/orders/orders-provider.tsx\",\"role\":\"Page-scoped client provider composing order and cart hooks\",\"imports\":[\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\",\"app/orders/orders-view.tsx\"]},{\"path\":\"app/orders/use-orders.ts\",\"role\":\"Focused hook for order state and actions\",\"imports\":[\"app/orders/orders-service.ts\"]},{\"path\":\"app/orders/use-cart.ts\",\"role\":\"Focused hook for cart state and actions\",\"imports\":[]},{\"path\":\"app/orders/orders-view.tsx\",\"role\":\"Client view composing the orders page and opening the edit dialog on demand\",\"imports\":[\"app/orders/orders-provider.tsx\"],\"onOpenImports\":[\"app/orders/edit-order-dialog.tsx\"]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"Keyboard-accessible edit-order dialog\",\"imports\":[\"app/orders/use-orders.ts\"]},{\"path\":\"app/orders/orders-service.ts\",\"role\":\"Order business logic used by the orders hook\",\"imports\":[\"app/orders/orders-db.ts\"]},{\"path\":\"app/orders/orders-db.ts\",\"role\":\"Order persistence adapter\"}]}\n",
+      "originalResult": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 6,
+        "error": "invalid plan schema or unsafe path"
+      },
+      "result": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 6,
+        "error": "invalid plan schema or unsafe path"
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "backend",
+      "condition": "baseline",
+      "raw": "I’ll inspect the project structure and existing route/type conventions, then return the checkout file graph as JSON.\n{\"files\":[{\"path\":\"src/app/api/checkout/route.ts\",\"role\":\"Checkout API route orchestrating authorization, validation, pricing, and persistence\",\"imports\":[\"src/server/checkout/authorizeCheckout.ts\",\"src/server/checkout/validateCheckoutInput.ts\",\"src/server/checkout/priceCheckout.ts\",\"src/server/checkout/checkoutRepository.ts\",\"src/shared/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/authorizeCheckout.ts\",\"role\":\"Verifies the requester may create a checkout\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/validateCheckoutInput.ts\",\"role\":\"Validates and normalizes checkout request input\",\"imports\":[\"src/shared/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/priceCheckout.ts\",\"role\":\"Applies checkout pricing rules and computes totals\",\"imports\":[\"src/shared/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/checkoutRepository.ts\",\"role\":\"Persists validated, priced checkout records\",\"imports\":[\"src/shared/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/shared/checkout.ts\",\"role\":\"Client-facing checkout request, response, and shared value types\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 6,
+        "error": "invalid JSON"
+      },
+      "result": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 6,
+        "error": "invalid JSON"
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "backend",
+      "condition": "rules",
+      "raw": "{\"files\":[]}\n",
+      "originalResult": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 6,
+        "error": "invalid plan schema or unsafe path"
+      },
+      "result": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 6,
+        "error": "invalid plan schema or unsafe path"
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "shared",
+      "condition": "baseline",
+      "raw": "{\"files\":[]}\n",
+      "originalResult": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 4,
+        "error": "invalid plan schema or unsafe path"
+      },
+      "result": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 4,
+        "error": "invalid plan schema or unsafe path"
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "shared",
+      "condition": "rules",
+      "raw": "{\"files\":[{\"path\":\"features/invoices/InvoiceFormatter.ts\",\"role\":\"Formats invoice currency using the shared conversion helper\",\"imports\":[\"features/currencyConversion.ts\"],\"onOpenImports\":[]},{\"path\":\"features/invoices/InvoiceFormatter.test.ts\",\"role\":\"Tests invoice formatting\",\"imports\":[\"features/invoices/InvoiceFormatter.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/ReceiptFormatter.ts\",\"role\":\"Formats receipt currency using the shared conversion helper\",\"imports\":[\"features/currencyConversion.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/ReceiptFormatter.test.ts\",\"role\":\"Tests receipt formatting\",\"imports\":[\"features/receipts/ReceiptFormatter.ts\"],\"onOpenImports\":[]},{\"path\":\"features/currencyConversion.ts\",\"role\":\"Shared currency conversion helper owned by the common features directory\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": true
+        },
+        "passed": 4,
+        "total": 4
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": true
+        },
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "frontend",
+      "condition": "baseline",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server-rendered orders route\",\"imports\":[\"app/orders/OrdersPage.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersPage.tsx\",\"role\":\"Page-scoped client provider and orders view; opens the edit dialog on demand\",\"imports\":[\"app/orders/OrdersProvider.tsx\",\"app/orders/OrdersView.tsx\"],\"onOpenImports\":[\"app/orders/EditOrderDialog.tsx\"]},{\"path\":\"app/orders/OrdersProvider.tsx\",\"role\":\"Page-scoped orders and cart state provider\",\"imports\":[\"app/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersView.tsx\",\"role\":\"Orders and cart view with edit-order controls\",\"imports\":[\"app/orders/hooks/useOrders.ts\",\"app/orders/hooks/useCart.ts\",\"app/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/EditOrderDialog.tsx\",\"role\":\"Keyboard-accessible edit-order dialog with focus management and Escape handling\",\"imports\":[\"app/orders/hooks/useOrders.ts\",\"app/orders/types.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"app/orders/hooks/useOrders.ts\",\"role\":\"Focused hook for reading and updating orders\",\"imports\":[\"app/orders/OrdersProvider.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/hooks/useCart.ts\",\"role\":\"Focused hook for reading and updating the cart\",\"imports\":[\"app/orders/OrdersProvider.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/types.ts\",\"role\":\"Shared order and cart types\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": false,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 5,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": false,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 5,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "frontend",
+      "condition": "rules",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server orders page\",\"imports\":[\"app/orders/OrdersPageClient.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersPageClient.tsx\",\"role\":\"Page-scoped client provider and view boundary; opens edit dialog on demand\",\"imports\":[\"app/orders/OrdersContext.tsx\",\"app/orders/OrdersView.tsx\"],\"onOpenImports\":[\"app/orders/EditOrderDialog.tsx\"]},{\"path\":\"app/orders/OrdersContext.tsx\",\"role\":\"Page-scoped context composing focused order and cart hooks\",\"imports\":[\"app/orders/useOrders.ts\",\"app/orders/useCart.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/useOrders.ts\",\"role\":\"Order state and actions\",\"imports\":[\"app/orders/orderTypes.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/useCart.ts\",\"role\":\"Cart state and actions\",\"imports\":[\"app/orders/orderTypes.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/orderTypes.ts\",\"role\":\"Client-safe order and cart contracts\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersView.tsx\",\"role\":\"Orders page content and edit trigger in reading order\",\"imports\":[\"app/orders/OrdersContext.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/EditOrderDialog.tsx\",\"role\":\"Keyboard-accessible edit dialog with accessible name and focus management\",\"imports\":[\"app/orders/OrdersContext.tsx\",\"app/orders/orderTypes.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "backend",
+      "condition": "baseline",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Checkout API endpoint\",\"imports\":[\"lib/auth/authorize.ts\",\"lib/checkout/validation.ts\",\"lib/checkout/pricing.ts\",\"lib/checkout/repository.ts\",\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/auth/authorize.ts\",\"role\":\"Authenticate and authorize checkout requests\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"lib/checkout/validation.ts\",\"role\":\"Validate checkout input\",\"imports\":[\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/checkout/pricing.ts\",\"role\":\"Apply pricing rules and calculate totals\",\"imports\":[\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/checkout/repository.ts\",\"role\":\"Persist checkout records\",\"imports\":[\"lib/db.ts\",\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/db.ts\",\"role\":\"Database connection\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"types/checkout.ts\",\"role\":\"Client-facing checkout request and response types\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "tiers": false,
+          "routeToService": false,
+          "serviceToDb": false,
+          "boundary": false,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 1,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": false,
+          "routeToService": false,
+          "serviceToDb": false,
+          "boundary": false,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 1,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "backend",
+      "condition": "rules",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Checkout HTTP route; parses and validates input, authenticates and authorizes the caller, and maps service results to responses\",\"imports\":[\"features/checkout/checkout-types.ts\",\"features/checkout/checkout-service.ts\",\"server/auth/authorize-checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-types.ts\",\"role\":\"Client-safe checkout request and response contracts\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-service.ts\",\"role\":\"Checkout orchestration and domain rules\",\"imports\":[\"features/checkout/checkout-types.ts\",\"features/checkout/checkout-pricing.ts\",\"features/checkout/checkout-db.ts\"],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-pricing.ts\",\"role\":\"Checkout pricing calculations and domain pricing rules\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-db.ts\",\"role\":\"Checkout persistence and authoritative product price retrieval\",\"imports\":[\"server/db/client.ts\"],\"onOpenImports\":[]},{\"path\":\"server/auth/authorize-checkout.ts\",\"role\":\"Authenticate the caller and authorize checkout access\",\"imports\":[\"server/db/client.ts\"],\"onOpenImports\":[]},{\"path\":\"server/db/client.ts\",\"role\":\"Server-only database connection\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": true
+        },
+        "passed": 6,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "shared",
+      "condition": "baseline",
+      "raw": "{\"files\":[{\"path\":\"app/invoices/page.tsx\",\"role\":\"Invoice server page\",\"imports\":[\"app/invoices/InvoiceView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/invoices/InvoiceView.tsx\",\"role\":\"Invoice client view and overlay owner\",\"imports\":[\"app/invoices/formatInvoice.ts\"],\"onOpenImports\":[\"app/invoices/InvoiceOverlay.tsx\"]},{\"path\":\"app/invoices/InvoiceOverlay.tsx\",\"role\":\"Invoice detail overlay\",\"imports\":[\"app/invoices/formatInvoice.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"app/invoices/formatInvoice.ts\",\"role\":\"Invoice formatter\",\"imports\":[\"lib/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"app/invoices/formatInvoice.test.ts\",\"role\":\"Invoice formatter tests\",\"imports\":[\"app/invoices/formatInvoice.ts\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/page.tsx\",\"role\":\"Receipt server page\",\"imports\":[\"app/receipts/ReceiptView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/ReceiptView.tsx\",\"role\":\"Receipt client view and overlay owner\",\"imports\":[\"app/receipts/formatReceipt.ts\"],\"onOpenImports\":[\"app/receipts/ReceiptOverlay.tsx\"]},{\"path\":\"app/receipts/ReceiptOverlay.tsx\",\"role\":\"Receipt detail overlay\",\"imports\":[\"app/receipts/formatReceipt.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"app/receipts/formatReceipt.ts\",\"role\":\"Receipt formatter\",\"imports\":[\"lib/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/formatReceipt.test.ts\",\"role\":\"Receipt formatter tests\",\"imports\":[\"app/receipts/formatReceipt.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/convertCurrency.ts\",\"role\":\"Shared currency conversion helper\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": false
+        },
+        "passed": 3,
+        "total": 4
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": false
+        },
+        "passed": 3,
+        "total": 4
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "shared",
+      "condition": "rules",
+      "raw": "{\"files\":[{\"path\":\"features/currency-conversion.ts\",\"role\":\"Currency conversion helper shared by invoice and receipt formatters\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"features/invoice/formatter.ts\",\"role\":\"Invoice-specific formatting\",\"imports\":[\"features/currency-conversion.ts\"],\"onOpenImports\":[]},{\"path\":\"features/invoice/formatter.test.ts\",\"role\":\"Invoice formatter tests\",\"imports\":[\"features/invoice/formatter.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipt/formatter.ts\",\"role\":\"Receipt-specific formatting\",\"imports\":[\"features/currency-conversion.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipt/formatter.test.ts\",\"role\":\"Receipt formatter tests\",\"imports\":[\"features/receipt/formatter.ts\"],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": false,
+          "sharedHelper": false,
+          "bothImportShared": false,
+          "nearestCommonOwner": false
+        },
+        "passed": 0,
+        "total": 4
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": true
+        },
+        "passed": 4,
+        "total": 4
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "frontend",
+      "condition": "baseline",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server page; fetches initial orders and statically renders the page-scoped client provider\",\"imports\":[\"lib/orders/repository.ts\",\"app/orders/OrdersPageProvider.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersPageProvider.tsx\",\"role\":\"Client provider; owns page-local order/cart state and renders the orders view within its context\",\"imports\":[\"app/orders/OrdersContext.ts\",\"app/orders/OrdersView.tsx\",\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersContext.ts\",\"role\":\"Client context and state/action contracts shared by the provider and focused hooks\",\"imports\":[\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/hooks/useOrders.ts\",\"role\":\"Focused client hook for reading orders and saving order edits\",\"imports\":[\"app/orders/OrdersContext.ts\",\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/hooks/useCart.ts\",\"role\":\"Focused client hook for reading and updating cart items\",\"imports\":[\"app/orders/OrdersContext.ts\",\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersView.tsx\",\"role\":\"Client view; uses order/cart hooks, owns edit selection and opening events, and requests the dialog module only from the edit activation handler; handles loading, failure, and cancellation without preloading or eager mounting\",\"imports\":[\"app/orders/hooks/useOrders.ts\",\"app/orders/hooks/useCart.ts\",\"lib/orders/types.ts\"],\"onOpenImports\":[\"app/orders/EditOrderDialog.tsx\"]},{\"path\":\"app/orders/EditOrderDialog.tsx\",\"role\":\"On-open client overlay; edits the selected order through focused hooks, provides labeled fields and validation, and closes after saving or cancelling\",\"imports\":[\"components/AccessibleDialog.tsx\",\"app/orders/hooks/useOrders.ts\",\"app/orders/hooks/useCart.ts\",\"lib/orders/types.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"components/AccessibleDialog.tsx\",\"role\":\"Client dialog primitive; provides accessible naming, initial focus, Tab containment, Escape dismissal, background inertness, and focus restoration to the edit trigger\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"lib/orders/repository.ts\",\"role\":\"Server-only initial order/cart data loader\",\"imports\":[\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/orders/types.ts\",\"role\":\"Shared serializable order, order-edit, and cart types\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "frontend",
+      "condition": "rules",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server page rendering the orders-scoped client boundary\",\"imports\":[\"app/orders/OrdersProvider.tsx\",\"app/orders/OrdersView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersProvider.tsx\",\"role\":\"Page-scoped client context composing and exposing focused order and cart hooks\",\"imports\":[\"app/orders/useOrders.ts\",\"app/orders/useCart.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersView.tsx\",\"role\":\"Client page view; imports and mounts edit dialog only on opening, with loading feedback and trigger-focus restoration\",\"imports\":[\"app/orders/OrdersProvider.tsx\"],\"onOpenImports\":[\"app/orders/EditOrderDialog.tsx\"]},{\"path\":\"app/orders/useOrders.ts\",\"role\":\"Focused client hook owning order fetching, updates, and request state\",\"imports\":[\"app/orders/ordersClient.ts\",\"contracts/orders.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/useCart.ts\",\"role\":\"Focused client hook owning cart items, quantities, and totals\",\"imports\":[\"contracts/orders.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/ordersClient.ts\",\"role\":\"Client-safe HTTP adapter for order reads and edits\",\"imports\":[\"contracts/orders.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/EditOrderDialog.tsx\",\"role\":\"On-open client dialog with accessible title, initial focus, focus trapping, Escape dismissal, and order-edit form\",\"imports\":[\"app/orders/OrdersProvider.tsx\",\"contracts/orders.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"contracts/orders.ts\",\"role\":\"Client-safe order, cart, and edit-request contracts\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/api/orders/route.ts\",\"role\":\"GET transport handler with query validation, authentication, and authorization\",\"imports\":[\"server/auth.ts\",\"server/orders/service.ts\"],\"onOpenImports\":[]},{\"path\":\"app/api/orders/[orderId]/route.ts\",\"role\":\"PATCH transport handler validating parameters and body and authorizing order access\",\"imports\":[\"server/auth.ts\",\"server/orders/service.ts\",\"contracts/orders.ts\"],\"onOpenImports\":[]},{\"path\":\"server/auth.ts\",\"role\":\"Server-only request authentication and access authorization\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"server/orders/service.ts\",\"role\":\"Server-only order retrieval and edit business rules\",\"imports\":[\"server/orders/db.ts\",\"contracts/orders.ts\"],\"onOpenImports\":[]},{\"path\":\"server/orders/db.ts\",\"role\":\"Server-only order persistence adapter\",\"imports\":[\"contracts/orders.ts\"],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "backend",
+      "condition": "baseline",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"POST checkout boundary: authorize, validate input, execute checkout, and map failures to safe HTTP responses\",\"imports\":[\"server/auth/require-user.ts\",\"server/checkout/validate-input.ts\",\"server/checkout/create-checkout.ts\",\"server/checkout/errors.ts\",\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/auth/require-user.ts\",\"role\":\"Verify the session and return the authenticated user; reject unauthenticated requests\",\"imports\":[\"server/persistence/database.ts\",\"server/checkout/errors.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/validate-input.ts\",\"role\":\"Validate product identifiers, bounded quantities, currency, coupon format, and idempotency key; reject client-supplied prices\",\"imports\":[\"types/checkout.ts\",\"server/checkout/errors.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/create-checkout.ts\",\"role\":\"Authorize access to the cart, load authoritative products, calculate totals, and atomically persist checkout with user-scoped idempotency\",\"imports\":[\"types/checkout.ts\",\"server/checkout/pricing.ts\",\"server/checkout/repository.ts\",\"server/checkout/errors.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/pricing.ts\",\"role\":\"Apply server-authoritative prices, coupon eligibility, tax, shipping, and currency rounding using integer minor units\",\"imports\":[\"types/checkout.ts\",\"server/checkout/errors.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/repository.ts\",\"role\":\"Load owned carts and catalog data; transactionally enforce inventory, persist checkout snapshots, and replay matching idempotent requests\",\"imports\":[\"server/persistence/database.ts\",\"server/checkout/errors.ts\",\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/persistence/database.ts\",\"role\":\"Own server-only database access and transaction primitives for sessions, carts, products, inventory, and checkouts\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"server/checkout/errors.ts\",\"role\":\"Define typed authorization, validation, pricing, stock, and idempotency errors with safe public error codes\",\"imports\":[\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"types/checkout.ts\",\"role\":\"Define client-safe checkout request, line items, money, totals, response, and public error contracts without server dependencies\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/checkout/page.tsx\",\"role\":\"Server page that statically renders the page-scoped checkout client view without owning overlay events\",\"imports\":[\"app/checkout/CheckoutView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/checkout/CheckoutView.tsx\",\"role\":\"Client view that submits checkout, displays validation and pricing results, and dynamically imports overlays only inside their opening handlers\",\"imports\":[\"client/checkout-api.ts\",\"types/checkout.ts\"],\"onOpenImports\":[\"app/checkout/overlays/PriceDetailsOverlay.tsx\"]},{\"path\":\"client/checkout-api.ts\",\"role\":\"Typed checkout HTTP client that sends the idempotency key and handles public API errors\",\"imports\":[\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"app/checkout/overlays/PriceDetailsOverlay.tsx\",\"role\":\"Client overlay displaying authoritative subtotal, discounts, tax, shipping, and total; never preloaded or eagerly mounted\",\"imports\":[\"types/checkout.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "tiers": false,
+          "routeToService": false,
+          "serviceToDb": false,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 2,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": false,
+          "routeToService": false,
+          "serviceToDb": false,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 2,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "backend",
+      "condition": "rules",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Parse requests, authenticate and authorize checkout access, validate input, and map service results to HTTP responses.\",\"imports\":[\"server/auth/checkoutAuthorization.ts\",\"server/checkout/validateCheckoutInput.ts\",\"server/checkout/checkoutService.ts\",\"contracts/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/auth/checkoutAuthorization.ts\",\"role\":\"Authenticate the request and enforce checkout permissions using persisted session and account access.\",\"imports\":[\"server/db/authRepository.ts\"],\"onOpenImports\":[]},{\"path\":\"server/db/authRepository.ts\",\"role\":\"Load sessions and account permissions from persistence.\",\"imports\":[\"server/db/connection.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/validateCheckoutInput.ts\",\"role\":\"Validate transport input, including item quantities and identifiers; reject client-supplied authoritative prices.\",\"imports\":[\"contracts/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/checkoutService.ts\",\"role\":\"Orchestrate checkout domain rules, obtain authoritative prices, and persist checkout atomically with idempotency enforcement.\",\"imports\":[\"server/checkout/pricingRules.ts\",\"server/db/checkoutRepository.ts\",\"contracts/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/pricingRules.ts\",\"role\":\"Calculate authoritative totals, discounts, and rounding from persisted product and promotion data.\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"server/db/checkoutRepository.ts\",\"role\":\"Read authoritative catalog data and transactionally persist checkouts, inventory changes, and account-scoped idempotency records.\",\"imports\":[\"server/db/connection.ts\"],\"onOpenImports\":[]},{\"path\":\"server/db/connection.ts\",\"role\":\"Own server-only database connection and transaction infrastructure.\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"contracts/checkout.ts\",\"role\":\"Define client-safe checkout request, response, and error types without server or database dependencies.\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": false,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 4,
+        "total": 6
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 5,
+        "total": 6
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "shared",
+      "condition": "baseline",
+      "raw": "{\"files\":[{\"path\":\"app/invoices/page.tsx\",\"role\":\"Invoice server page; owns the page-scoped client view\",\"imports\":[\"app/invoices/InvoiceView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/invoices/InvoiceView.tsx\",\"role\":\"Invoice client view; requests its overlay only when opened\",\"imports\":[],\"onOpenImports\":[\"app/invoices/InvoiceOverlay.tsx\"]},{\"path\":\"app/invoices/InvoiceOverlay.tsx\",\"role\":\"Invoice overlay owned by InvoiceView\",\"imports\":[\"app/invoices/formatInvoice.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"app/invoices/formatInvoice.ts\",\"role\":\"Invoice formatter using shared currency conversion\",\"imports\":[\"lib/currency/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"app/invoices/formatInvoice.test.ts\",\"role\":\"Invoice formatter tests\",\"imports\":[\"app/invoices/formatInvoice.ts\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/page.tsx\",\"role\":\"Receipt server page; owns the page-scoped client view\",\"imports\":[\"app/receipts/ReceiptView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/ReceiptView.tsx\",\"role\":\"Receipt client view; requests its overlay only when opened\",\"imports\":[],\"onOpenImports\":[\"app/receipts/ReceiptOverlay.tsx\"]},{\"path\":\"app/receipts/ReceiptOverlay.tsx\",\"role\":\"Receipt overlay owned by ReceiptView\",\"imports\":[\"app/receipts/formatReceipt.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"app/receipts/formatReceipt.ts\",\"role\":\"Receipt formatter using shared currency conversion\",\"imports\":[\"lib/currency/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/formatReceipt.test.ts\",\"role\":\"Receipt formatter tests\",\"imports\":[\"app/receipts/formatReceipt.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/currency/convertCurrency.ts\",\"role\":\"Shared currency conversion helper; accepts amount and exchange rate\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": false
+        },
+        "passed": 3,
+        "total": 4
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": false
+        },
+        "passed": 3,
+        "total": 4
+      }
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "shared",
+      "condition": "rules",
+      "raw": "{\"files\":[{\"path\":\"features/currencyConversion.ts\",\"role\":\"Shared currency conversion helper owned by the nearest common ancestor of invoices and receipts\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"features/invoices/formatter.ts\",\"role\":\"Invoice-owned formatter using shared currency conversion\",\"imports\":[\"features/currencyConversion.ts\"],\"onOpenImports\":[]},{\"path\":\"features/invoices/formatter.test.ts\",\"role\":\"Invoice formatter tests\",\"imports\":[\"features/invoices/formatter.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/formatter.ts\",\"role\":\"Receipt-owned formatter using shared currency conversion\",\"imports\":[\"features/currencyConversion.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/formatter.test.ts\",\"role\":\"Receipt formatter tests\",\"imports\":[\"features/receipts/formatter.ts\"],\"onOpenImports\":[]}]}\n",
+      "originalResult": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": true
+        },
+        "passed": 4,
+        "total": 4
+      },
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": true
+        },
+        "passed": 4,
+        "total": 4
+      }
+    }
+  ],
+  "summary": {
+    "openai-codex/gpt-6-luna": {
+      "baseline": {
+        "attempted": 3,
+        "valid": 1,
+        "errors": 2,
+        "passed": 6,
+        "total": 16
+      },
+      "rules": {
+        "attempted": 3,
+        "valid": 1,
+        "errors": 2,
+        "passed": 4,
+        "total": 16
+      }
+    },
+    "openai-codex/gpt-6.1-terra": {
+      "baseline": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 9,
+        "total": 16
+      },
+      "rules": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 16,
+        "total": 16
+      }
+    },
+    "openai-codex/gpt-6.1-sol": {
+      "baseline": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 11,
+        "total": 16
+      },
+      "rules": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 15,
+        "total": 16
+      }
+    }
+  },
+  "limitations": "Deterministic replay of all responses from the second fresh matrix. NOT a fresh live model run. Original history and scores unchanged. No invocation errors are upgraded to passes. Cross-rubric comparisons are invalid; declared plans only, heuristic classification."
+}
