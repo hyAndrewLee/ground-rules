@@ -58,7 +58,7 @@ export function score(raw, scenario) {
     };
   } else if (scenario === 'backend') {
     const route = /route/i, service = /service|business/i, db = /db|database|persist/i, contract = /client.*contract|contract.*client|client.*type|type.*client/i;
-    const tier = f => role(f, route) ? 'route' : role(f, service) ? 'service' : role(f, db) ? 'db' : role(f, contract) ? 'contract' : 'other';
+    const tier = f => role(f, route) ? 'route' : role(f, service) ? 'service' : role(f, contract) ? 'contract' : role(f, db) ? 'db' : 'other';
     const rank = { route: 0, service: 1, db: 2 };
     const allowed = files.every(f => deps(f).every(p => {
       const from = tier(f), to = tier(files.find(g => g.path === p));
@@ -81,7 +81,13 @@ export function score(raw, scenario) {
       dependencyDirectionAndAcyclic: allowed && !files.some(cycle)
     };
   } else {
-    const owners = ['invoice', 'receipt'].map(n => ({ formatter: matching(new RegExp(n + '.*format|format.*' + n, 'i')).find(f => !/test/i.test(f.role) && !/test/i.test(f.path)), tests: matching(new RegExp(n, 'i')).filter(f => /test/i.test(f.role) || /test/i.test(f.path)) }));
+    const owners = ['invoice', 'receipt'].map(n => {
+      const label = new RegExp(n + '.*format|format.*' + n, 'i');
+      const candidates = files.filter(f => !/test/i.test(f.role + ' ' + f.path));
+      // Prefer the concrete owner's path over prose about who consumes a helper.
+      const formatter = candidates.find(f => label.test(f.path)) ?? candidates.find(f => label.test(f.role) && !/\bhelper\b/i.test(f.role));
+      return { formatter, tests: matching(new RegExp(n, 'i')).filter(f => /test/i.test(f.role) || /test/i.test(f.path)) };
+    });
     const helpers = matching(/shared.*(currency|convert)|(currency|convert).*shared/i).filter(f => !owners.some(o => o.formatter === f) && !/test/i.test(f.role + ' ' + f.path));
     const helper = helpers[0];
     criteria = {
@@ -130,7 +136,7 @@ export async function run({ invokeModel = invoke, outputDir = join(root, 'eval/h
     const subset = entries.filter(e => e.model === model && e.condition === condition);
     return [condition, { attempted: subset.length, valid: subset.filter(e => e.result.valid).length, errors: subset.filter(e => !e.result.valid).length, passed: subset.reduce((n, e) => n + e.result.passed, 0), total: subset.reduce((n, e) => n + e.result.total, 0) }];
   }))]));
-  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 3, rubricVersion: 6, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed instructions, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
+  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 3, rubricVersion: 7, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed instructions, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
   await mkdir(outputDir, { recursive: true });
   const path = join(outputDir, `${startedAt.replace(/[:.]/g, '-')}-${randomUUID()}.json`);
   const handle = await open(path, 'wx');
