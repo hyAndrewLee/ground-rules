@@ -21,3 +21,25 @@ Historical input: `history/2026-11-17T14-11-27-936Z-e2971040-c8d0-40fe-b009-0e1e
 ## Follow-up protocol
 
 Fixture 3 clarifies exact internal paths and complete dependency listing; rubric stays 5. Portable rules explain actual common ownership, scoped AGENTS.md precedence and framework-only application without dropping the every-top-level-page provider convention. Default live matrix adds exact Sol alongside Luna and Terra at low thinking. Keep every baseline/rules response and error, and at most one further targeted improvement/matrix if Luna misses 16/16. Different prompts/rules and stochastic sampling preclude causal or universal reliability claims; these are declared architecture plans, not executed generated code.
+
+## First fresh matrix (fixture 3, rubric 5)
+
+`history/2026-11-17T19-10-47-500Z-b72b0af4-db3d-41ac-a4f0-c8695eafa299.json`, clean source `38bb345`:
+
+| Model | Baseline | Rules | Errors baseline/rules |
+|---|---|---|---|
+| openai-codex/gpt-6-luna | 8/16 | 14/16 | 1/0 |
+| openai-codex/gpt-6.1-terra | 11/16 | 15/16 | 0/0 |
+| openai-codex/gpt-6.1-sol | 10/16 | 14/16 | 0/0 |
+
+All observed results are retained, including Terra's observed regression from the older 16/16 sample. Luna baseline shared returned an empty files array (schema error). Luna rules backend is now valid 6/6. Luna rules shared still places the helper in a new sibling `features/currency` directory rather than directly in `features` (3/4). One final portable wording clarification rules out inventing a sibling owner.
+
+Three **demonstrated rubric false negatives** motivate rubric 6 before the final matrix:
+
+- Luna frontend declares a page-reachable client view's onOpenImports edge and no eager import, but omits the schema's **optional** loading label. Rubric 5 requires the redundant label and reports lazyOverlay false. Rubric 6 accepts absent loading only with the actual page-owned dynamic edge, still rejects explicit eager loading, static/dynamic overlap, labels without dynamic edges and non-page ownership.
+- Terra frontend defines use-orders.ts/use-cart.ts, but descriptions omit the word hook. Rubric 5's name matcher only recognizes camelCase. Rubric 6 also recognizes conventional kebab/snake hook names; plain cart state modules still do not count.
+- Sol shared has exactly one helper, but descriptions of its two formatters say they use shared currency conversion. Rubric 5 counts all three descriptions as helper definitions. Rubric 6 excludes the identified formatter owners and tests from helper candidates; duplicate actual helpers and missing consumer imports still fail.
+
+`node --test test/eval-rubric.test.js` exercises these saved responses through public scoring with positive and negative counterfactuals. The scorer is still heuristic, not a source/type checker. Original JSON scores are unchanged; **cross-rubric scores are not comparable**. No rescored historical values are presented as new live observations.
+
+Sol backend's rules plan sends route authorization through a helper directly to a persistence repository; the strict N-tier direction requirement is not waived. That recorded 5/6 is retained, not treated as proof of unsafe executed code. The final matrix remains diagnostic even if any model misses the target.
