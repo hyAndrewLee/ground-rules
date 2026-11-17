@@ -1,0 +1,1 @@
+{"name":"ground-rules","version":"0.1.0","private":true,"type":"module","bin":{"ground-rules":"./bin/ground-rules.js"},"files":["bin/","templates/","README.md"],"scripts":{"test":"node --test","eval":"node eval/run.js"},"engines":{"node":">=18"}}

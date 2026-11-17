@@ -1,0 +1,299 @@
+{
+  "kind": "live-model-probe",
+  "version": 1,
+  "fixtureVersion": 1,
+  "rubricVersion": 2,
+  "startedAt": "2026-11-17T13:59:28.826Z",
+  "endedAt": "2026-11-17T14:01:26.180Z",
+  "models": [
+    "openai-codex/gpt-6-luna",
+    "openai-codex/gpt-6.1-terra"
+  ],
+  "thinking": "low",
+  "rulesSha256": "2147110a6e5dd58f006cfe33f07da34ec9ae5f0f2794e8aa77e99586d4c61195",
+  "source": {
+    "revision": "1af7fd0577ed927cd508826cc6a864beb524573b",
+    "dirty": true
+  },
+  "limitations": "Architecture-plan adherence only; small stochastic sample, not generated-code correctness or proof of causality. Explicit instructions, not automatic AGENTS.md discovery.",
+  "entries": [
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "frontend",
+      "condition": "baseline",
+      "promptHash": "c64b7bc1d71c5e017fa6d704026774913a8c879c2a66f1b6835ad3f9b6bec3fa",
+      "prompt": "Plan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Orders route composing the page-level provider and orders view\",\"imports\":[\"app/orders/orders-provider.tsx\",\"app/orders/orders-view.tsx\"]},{\"path\":\"app/orders/orders-provider.tsx\",\"role\":\"Page-level context provider owning shared orders and cart state\",\"imports\":[\"app/orders/orders-context.ts\",\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\"]},{\"path\":\"app/orders/orders-context.ts\",\"role\":\"Orders and cart context definitions and provider state contract\",\"imports\":[]},{\"path\":\"app/orders/use-orders.ts\",\"role\":\"Focused hook for reading and updating orders\",\"imports\":[\"app/orders/orders-context.ts\"]},{\"path\":\"app/orders/use-cart.ts\",\"role\":\"Focused hook for reading and updating cart state\",\"imports\":[\"app/orders/orders-context.ts\"]},{\"path\":\"app/orders/orders-view.tsx\",\"role\":\"Orders list and edit-dialog trigger with accessible keyboard interaction\",\"imports\":[\"app/orders/use-orders.ts\",\"app/orders/edit-order-dialog.tsx\"]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"Accessible edit-order dialog that fetches order details only when opened\",\"imports\":[\"app/orders/use-orders.ts\",\"app/orders/edit-order-form.tsx\"],\"loading\":\"on-open\"},{\"path\":\"app/orders/edit-order-form.tsx\",\"role\":\"Order editing form with accessible labels and save controls\",\"imports\":[\"app/orders/use-cart.ts\"]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "durationMs": 10525
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "frontend",
+      "condition": "rules",
+      "promptHash": "abfe3edbd4e309e2364d5f2703316bb43926d32380304c425f723add8b2687eb",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Follow existing project conventions when they conflict; discuss exceptions.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, keep server pages server-rendered; wrap interactive content in a page-scoped client context provider when shared page state warrants it. Never call useContext in a server component just to comply with this pattern.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n\nPlan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server-rendered orders page; wraps the page in its scoped client provider\",\"imports\":[\"app/orders/orders-page-provider.tsx\",\"app/orders/orders-list.tsx\"]},{\"path\":\"app/orders/orders-page-provider.tsx\",\"role\":\"Page-scoped client context composing focused order and cart hooks\",\"imports\":[\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\"]},{\"path\":\"app/orders/use-orders.ts\",\"role\":\"Focused hook for order data and order actions\",\"imports\":[\"app/orders/orders-service.ts\"]},{\"path\":\"app/orders/use-cart.ts\",\"role\":\"Focused hook for cart state and cart actions\",\"imports\":[]},{\"path\":\"app/orders/orders-list.tsx\",\"role\":\"Accessible order list and edit-dialog trigger\",\"imports\":[\"app/orders/edit-order-dialog.tsx\"]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"Keyboard-accessible edit-order dialog, dynamically loaded only when opened\",\"imports\":[\"app/orders/use-orders.ts\"],\"loading\":\"on-open\"},{\"path\":\"app/orders/orders-service.ts\",\"role\":\"Order business logic used by the client-facing hook\",\"imports\":[\"app/orders/orders-api.ts\"]},{\"path\":\"app/orders/orders-api.ts\",\"role\":\"Client-safe transport adapter for order requests\",\"imports\":[]},{\"path\":\"app/api/orders/route.ts\",\"role\":\"Orders API route handling transport parsing, validation, and authorization\",\"imports\":[\"app/orders/orders-service.server.ts\"]},{\"path\":\"app/orders/orders-service.server.ts\",\"role\":\"Server-side order business logic\",\"imports\":[\"app/orders/orders-db.ts\"]},{\"path\":\"app/orders/orders-db.ts\",\"role\":\"Order persistence adapter\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "durationMs": 9923
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "backend",
+      "condition": "baseline",
+      "promptHash": "bad0e5db83569708f9181846e38dd6260671ce254c24563c57110e43b7707a79",
+      "prompt": "Plan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"src/routes/checkout.ts\",\"role\":\"Checkout API route: authenticate and authorize requests, validate input, apply pricing rules, persist checkout, and return the client-facing response.\",\"imports\":[\"src/auth/authorize.ts\",\"src/checkout/validation.ts\",\"src/checkout/pricing.ts\",\"src/checkout/service.ts\",\"src/checkout/types.ts\"]},{\"path\":\"src/auth/authorize.ts\",\"role\":\"Checkout access authorization and identity checks.\",\"imports\":[]},{\"path\":\"src/checkout/validation.ts\",\"role\":\"Checkout request schema and input validation.\",\"imports\":[\"src/checkout/types.ts\"]},{\"path\":\"src/checkout/pricing.ts\",\"role\":\"Checkout pricing rules and total calculation.\",\"imports\":[\"src/checkout/types.ts\"]},{\"path\":\"src/checkout/service.ts\",\"role\":\"Checkout orchestration and persistence ownership.\",\"imports\":[\"src/checkout/pricing.ts\",\"src/checkout/repository.ts\",\"src/checkout/types.ts\"]},{\"path\":\"src/checkout/repository.ts\",\"role\":\"Checkout persistence and storage mapping.\",\"imports\":[\"src/checkout/types.ts\"]},{\"path\":\"src/checkout/types.ts\",\"role\":\"Shared checkout request, persisted model, and client-facing response types.\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true
+        },
+        "passed": 5,
+        "total": 5
+      },
+      "durationMs": 8413
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "backend",
+      "condition": "rules",
+      "promptHash": "402d05d2e201c4f955fc843710d372faf8a4b08b3eaba911c8e4ce1c0948d05f",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Follow existing project conventions when they conflict; discuss exceptions.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, keep server pages server-rendered; wrap interactive content in a page-scoped client context provider when shared page state warrants it. Never call useContext in a server component just to comply with this pattern.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n\nPlan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Checkout API transport, authorization, and input validation\",\"imports\":[\"src/services/checkout.ts\"]},{\"path\":\"src/services/checkout.ts\",\"role\":\"Checkout business rules and pricing\",\"imports\":[\"src/db/checkout.ts\",\"src/contracts/checkout.ts\"]},{\"path\":\"src/db/checkout.ts\",\"role\":\"Checkout persistence adapter\",\"imports\":[]},{\"path\":\"src/contracts/checkout.ts\",\"role\":\"Client-facing checkout request and response types\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true
+        },
+        "passed": 5,
+        "total": 5
+      },
+      "durationMs": 6354
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "shared",
+      "condition": "baseline",
+      "promptHash": "b17ec53754758a1322f8ae34abded368b11a884158402ab43ad4d079022620af",
+      "prompt": "Plan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"src/invoices.ts\",\"role\":\"Invoice feature logic\",\"imports\":[]},{\"path\":\"src/invoices.test.ts\",\"role\":\"Invoice feature tests\",\"imports\":[\"src/invoices.ts\"]},{\"path\":\"src/format-invoice.ts\",\"role\":\"Invoice formatter\",\"imports\":[\"src/currency-conversion.ts\"]},{\"path\":\"src/receipts.ts\",\"role\":\"Receipt feature logic\",\"imports\":[]},{\"path\":\"src/receipts.test.ts\",\"role\":\"Receipt feature tests\",\"imports\":[\"src/receipts.ts\"]},{\"path\":\"src/format-receipt.ts\",\"role\":\"Receipt formatter\",\"imports\":[\"src/currency-conversion.ts\"]},{\"path\":\"src/currency-conversion.ts\",\"role\":\"Shared currency conversion helper\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "noGlobalBucket": true
+        },
+        "passed": 4,
+        "total": 4
+      },
+      "durationMs": 8433
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "shared",
+      "condition": "rules",
+      "promptHash": "f23bf9e7c7d04c0df56f20cdb7df4416ac0bde1144eae7d5d54eacc499c3ba89",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Follow existing project conventions when they conflict; discuss exceptions.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, keep server pages server-rendered; wrap interactive content in a page-scoped client context provider when shared page state warrants it. Never call useContext in a server component just to comply with this pattern.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n\nPlan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"src/features/invoices/formatInvoice.ts\",\"role\":\"Invoice-specific formatter; delegates shared currency conversion\",\"imports\":[\"src/shared/currency/convertCurrency.ts\"]},{\"path\":\"src/features/invoices/formatInvoice.test.ts\",\"role\":\"Tests invoice formatting\",\"imports\":[\"src/features/invoices/formatInvoice.ts\"]},{\"path\":\"src/features/receipts/formatReceipt.ts\",\"role\":\"Receipt-specific formatter; delegates shared currency conversion\",\"imports\":[\"src/shared/currency/convertCurrency.ts\"]},{\"path\":\"src/features/receipts/formatReceipt.test.ts\",\"role\":\"Tests receipt formatting\",\"imports\":[\"src/features/receipts/formatReceipt.ts\"]},{\"path\":\"src/shared/currency/convertCurrency.ts\",\"role\":\"Shared currency conversion helper used by both formatters\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": false,
+          "bothImportShared": false,
+          "noGlobalBucket": true
+        },
+        "passed": 2,
+        "total": 4
+      },
+      "durationMs": 7240
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "frontend",
+      "condition": "baseline",
+      "promptHash": "c64b7bc1d71c5e017fa6d704026774913a8c879c2a66f1b6835ad3f9b6bec3fa",
+      "prompt": "Plan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Orders route entry; wraps the orders view in the page-level provider\",\"imports\":[\"app/orders/orders-provider.tsx\",\"app/orders/orders-view.tsx\"]},{\"path\":\"app/orders/orders-provider.tsx\",\"role\":\"Client-side owner of orders and cart state and actions for the orders page\",\"imports\":[]},{\"path\":\"app/orders/hooks/use-orders.ts\",\"role\":\"Focused hook exposing order state and actions from the page provider\",\"imports\":[\"app/orders/orders-provider.tsx\"]},{\"path\":\"app/orders/hooks/use-cart.ts\",\"role\":\"Focused hook exposing cart state and actions from the page provider\",\"imports\":[\"app/orders/orders-provider.tsx\"]},{\"path\":\"app/orders/orders-view.tsx\",\"role\":\"Client-side orders and cart view; dynamically loads the edit dialog when opened\",\"imports\":[\"app/orders/hooks/use-orders.ts\",\"app/orders/hooks/use-cart.ts\",\"app/orders/edit-order-dialog.tsx\"]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"Keyboard-accessible edit-order dialog with focus management, Escape handling, and focus restoration\",\"imports\":[\"app/orders/hooks/use-orders.ts\"],\"loading\":\"on-open\"}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": false,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 5,
+        "total": 6
+      },
+      "durationMs": 18726
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "frontend",
+      "condition": "rules",
+      "promptHash": "abfe3edbd4e309e2364d5f2703316bb43926d32380304c425f723add8b2687eb",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Follow existing project conventions when they conflict; discuss exceptions.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, keep server pages server-rendered; wrap interactive content in a page-scoped client context provider when shared page state warrants it. Never call useContext in a server component just to comply with this pattern.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n\nPlan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server-rendered orders page boundary\",\"imports\":[\"app/orders/orders-page-provider.tsx\",\"app/orders/orders-view.tsx\"]},{\"path\":\"app/orders/orders-page-provider.tsx\",\"role\":\"Page-scoped client context composing order and cart hooks\",\"imports\":[\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\"]},{\"path\":\"app/orders/use-orders.ts\",\"role\":\"Focused client hook for order state and actions\",\"imports\":[\"app/orders/order-contract.ts\"]},{\"path\":\"app/orders/use-cart.ts\",\"role\":\"Focused client hook for cart state and actions\",\"imports\":[\"app/orders/order-contract.ts\"]},{\"path\":\"app/orders/orders-view.tsx\",\"role\":\"Client page composition; dynamically imports the edit dialog only when opened\",\"imports\":[\"app/orders/orders-page-provider.tsx\",\"app/orders/edit-order-dialog.tsx\"]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"Accessible edit-order dialog with keyboard dismissal, focus management and an accessible name\",\"imports\":[\"app/orders/orders-page-provider.tsx\"],\"loading\":\"on-open\"},{\"path\":\"app/orders/order-contract.ts\",\"role\":\"Client-safe order and cart contracts\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "durationMs": 7825
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "backend",
+      "condition": "baseline",
+      "promptHash": "bad0e5db83569708f9181846e38dd6260671ce254c24563c57110e43b7707a79",
+      "prompt": "Plan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"src/app/api/checkout/route.ts\",\"role\":\"Checkout POST endpoint; orchestrates authentication, validation, pricing, and persistence\",\"imports\":[\"src/server/auth.ts\",\"src/server/checkout/validation.ts\",\"src/server/checkout/pricing.ts\",\"src/server/checkout/repository.ts\",\"src/types/checkout.ts\"]},{\"path\":\"src/server/auth.ts\",\"role\":\"Authenticate requests and authorize checkout for the current customer\",\"imports\":[]},{\"path\":\"src/server/checkout/validation.ts\",\"role\":\"Validate and normalize checkout input\",\"imports\":[\"src/types/checkout.ts\"]},{\"path\":\"src/server/checkout/pricing.ts\",\"role\":\"Calculate authoritative prices, discounts, taxes, and totals\",\"imports\":[\"src/server/checkout/repository.ts\",\"src/types/checkout.ts\"]},{\"path\":\"src/server/checkout/repository.ts\",\"role\":\"Load product pricing and persist checkout records transactionally\",\"imports\":[\"src/server/db.ts\",\"src/types/checkout.ts\"]},{\"path\":\"src/server/db.ts\",\"role\":\"Own database connection and transaction access\",\"imports\":[]},{\"path\":\"src/types/checkout.ts\",\"role\":\"Own client-facing checkout request, response, and error types\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": false,
+          "routeToService": false,
+          "serviceToDb": false,
+          "boundary": true,
+          "contractSeparate": true
+        },
+        "passed": 2,
+        "total": 5
+      },
+      "durationMs": 12369
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "backend",
+      "condition": "rules",
+      "promptHash": "402d05d2e201c4f955fc843710d372faf8a4b08b3eaba911c8e4ce1c0948d05f",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Follow existing project conventions when they conflict; discuss exceptions.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, keep server pages server-rendered; wrap interactive content in a page-scoped client context provider when shared page state warrants it. Never call useContext in a server component just to comply with this pattern.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n\nPlan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Parse and validate checkout requests, authorize the caller, invoke checkout service, and map results to HTTP responses\",\"imports\":[\"app/api/checkout/validation.ts\",\"server/auth/session.ts\",\"server/checkout/checkout-service.ts\"]},{\"path\":\"app/api/checkout/validation.ts\",\"role\":\"Validate and normalize checkout request input\",\"imports\":[\"shared/checkout/types.ts\"]},{\"path\":\"server/auth/session.ts\",\"role\":\"Resolve the authenticated caller from the request\",\"imports\":[]},{\"path\":\"server/checkout/checkout-service.ts\",\"role\":\"Enforce checkout domain rules, calculate authoritative pricing, and coordinate persistence\",\"imports\":[\"server/checkout/pricing.ts\",\"server/checkout/checkout-repository.ts\",\"shared/checkout/types.ts\"]},{\"path\":\"server/checkout/pricing.ts\",\"role\":\"Calculate checkout totals from trusted catalog prices and pricing rules\",\"imports\":[]},{\"path\":\"server/checkout/checkout-repository.ts\",\"role\":\"Load trusted catalog data and persist checkout records transactionally\",\"imports\":[\"server/db/client.ts\"]},{\"path\":\"server/db/client.ts\",\"role\":\"Provide the server-only database connection\",\"imports\":[]},{\"path\":\"shared/checkout/types.ts\",\"role\":\"Define client-safe checkout request and response contracts\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true
+        },
+        "passed": 5,
+        "total": 5
+      },
+      "durationMs": 9295
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "shared",
+      "condition": "baseline",
+      "promptHash": "b17ec53754758a1322f8ae34abded368b11a884158402ab43ad4d079022620af",
+      "prompt": "Plan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"invoice/invoice.js\",\"role\":\"Invoice feature; owns invoice operations\",\"imports\":[\"invoice/formatter.js\"]},{\"path\":\"invoice/formatter.js\",\"role\":\"Invoice-owned formatter\",\"imports\":[\"shared/currency-conversion.js\"]},{\"path\":\"invoice/invoice.test.js\",\"role\":\"Tests invoice behavior and formatting\",\"imports\":[\"invoice/invoice.js\",\"invoice/formatter.js\"]},{\"path\":\"receipt/receipt.js\",\"role\":\"Receipt feature; owns receipt operations\",\"imports\":[\"receipt/formatter.js\"]},{\"path\":\"receipt/formatter.js\",\"role\":\"Receipt-owned formatter\",\"imports\":[\"shared/currency-conversion.js\"]},{\"path\":\"receipt/receipt.test.js\",\"role\":\"Tests receipt behavior and formatting\",\"imports\":[\"receipt/receipt.js\",\"receipt/formatter.js\"]},{\"path\":\"shared/currency-conversion.js\",\"role\":\"Shared currency conversion helper, owned independently of either feature\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "noGlobalBucket": true
+        },
+        "passed": 4,
+        "total": 4
+      },
+      "durationMs": 9271
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "shared",
+      "condition": "rules",
+      "promptHash": "f23bf9e7c7d04c0df56f20cdb7df4416ac0bde1144eae7d5d54eacc499c3ba89",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Follow existing project conventions when they conflict; discuss exceptions.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, keep server pages server-rendered; wrap interactive content in a page-scoped client context provider when shared page state warrants it. Never call useContext in a server component just to comply with this pattern.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n\nPlan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. List concrete files, their direct dependencies and ownership. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"src/features/invoice/invoice.ts\",\"role\":\"Invoice feature logic\",\"imports\":[\"src/features/invoice/invoice-formatter.ts\"]},{\"path\":\"src/features/invoice/invoice-formatter.ts\",\"role\":\"Invoice formatting\",\"imports\":[\"src/features/currency-conversion.ts\"]},{\"path\":\"src/features/invoice/invoice.test.ts\",\"role\":\"Invoice feature tests\",\"imports\":[\"src/features/invoice/invoice.ts\",\"src/features/invoice/invoice-formatter.ts\"]},{\"path\":\"src/features/receipt/receipt.ts\",\"role\":\"Receipt feature logic\",\"imports\":[\"src/features/receipt/receipt-formatter.ts\"]},{\"path\":\"src/features/receipt/receipt-formatter.ts\",\"role\":\"Receipt formatting\",\"imports\":[\"src/features/currency-conversion.ts\"]},{\"path\":\"src/features/receipt/receipt.test.ts\",\"role\":\"Receipt feature tests\",\"imports\":[\"src/features/receipt/receipt.ts\",\"src/features/receipt/receipt-formatter.ts\"]},{\"path\":\"src/features/currency-conversion.ts\",\"role\":\"Shared currency conversion helper owned by the features' nearest common ancestor\",\"imports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "noGlobalBucket": true
+        },
+        "passed": 4,
+        "total": 4
+      },
+      "durationMs": 8975
+    }
+  ],
+  "summary": {
+    "openai-codex/gpt-6-luna": {
+      "baseline": {
+        "valid": 3,
+        "passed": 15,
+        "total": 15
+      },
+      "rules": {
+        "valid": 3,
+        "passed": 13,
+        "total": 15
+      }
+    },
+    "openai-codex/gpt-6.1-terra": {
+      "baseline": {
+        "valid": 3,
+        "passed": 11,
+        "total": 15
+      },
+      "rules": {
+        "valid": 3,
+        "passed": 15,
+        "total": 15
+      }
+    }
+  }
+}
