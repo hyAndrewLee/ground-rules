@@ -1,0 +1,452 @@
+{
+  "kind": "live-model-probe",
+  "version": 1,
+  "fixtureVersion": 3,
+  "rubricVersion": 5,
+  "startedAt": "2026-11-17T19:10:47.500Z",
+  "endedAt": "2026-11-17T19:13:55.351Z",
+  "models": [
+    "openai-codex/gpt-6-luna",
+    "openai-codex/gpt-6.1-terra",
+    "openai-codex/gpt-6.1-sol"
+  ],
+  "thinking": "low",
+  "rulesSha256": "dc16d9e4998b1d4a55b1d9a51c13a77edfff08dd0cb381543f7152a10bd316fa",
+  "source": {
+    "revision": "38bb345c61aae8333693917c2e221e9db711a838",
+    "dirty": false
+  },
+  "limitations": "Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed instructions, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.",
+  "entries": [
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "frontend",
+      "condition": "baseline",
+      "promptHash": "c7ec455b9155df8330e8da3a47c0879b78b27d94618b23848bc5f11d133b4c59",
+      "prompt": "Plan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server orders page; statically renders the page-scoped client provider and view.\",\"imports\":[\"app/orders/orders-provider.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/orders-provider.tsx\",\"role\":\"Page-scoped client provider; owns overlay loading when an edit-order dialog is opened.\",\"imports\":[\"app/orders/orders-view.tsx\",\"app/orders/orders-context.tsx\",\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\"],\"onOpenImports\":[\"app/orders/edit-order-dialog.tsx\"]},{\"path\":\"app/orders/orders-view.tsx\",\"role\":\"Orders and cart UI; exposes keyboard-accessible edit actions and requests dialog opening through context.\",\"imports\":[\"app/orders/orders-context.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/orders-context.tsx\",\"role\":\"Page-scoped orders context and dialog-open API.\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/use-orders.ts\",\"role\":\"Focused hook for orders state and order operations.\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/use-cart.ts\",\"role\":\"Focused hook for cart state and cart operations.\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"Keyboard-accessible edit-order dialog, loaded on demand when opened.\",\"imports\":[\"app/orders/orders-context.tsx\"],\"onOpenImports\":[],\"loading\":\"on-open\"}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "durationMs": 8623
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "frontend",
+      "condition": "rules",
+      "promptHash": "ab0f0165ede1b74453378c36370add2f4bb65b08a1f50f7a5f1ed7dbd3299dc1",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server page that renders the orders client boundary\",\"imports\":[\"app/orders/OrdersProvider.tsx\",\"app/orders/OrdersView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersProvider.tsx\",\"role\":\"Page-scoped client context composing focused order and cart hooks\",\"imports\":[\"app/orders/OrdersContext.tsx\",\"app/orders/useOrders.ts\",\"app/orders/useCart.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersContext.tsx\",\"role\":\"Focused orders context and provider\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/useOrders.ts\",\"role\":\"Order business state and actions hook\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/useCart.ts\",\"role\":\"Cart state and actions hook\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersView.tsx\",\"role\":\"Client orders page view that opens the edit dialog on demand\",\"imports\":[\"app/orders/OrdersContext.tsx\"],\"onOpenImports\":[\"app/orders/EditOrderDialog.tsx\"]},{\"path\":\"app/orders/EditOrderDialog.tsx\",\"role\":\"Keyboard-accessible edit-order dialog overlay\",\"imports\":[\"app/orders/OrdersContext.tsx\"],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": false,
+          "overlayOwnedByPage": true
+        },
+        "passed": 5,
+        "total": 6
+      },
+      "durationMs": 8686
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "backend",
+      "condition": "baseline",
+      "promptHash": "a5cf037ab223c7f2505a10b58d7007867e77074c27b02ef4dc5b859ee18a00bd",
+      "prompt": "Plan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"src/app/api/checkout/route.ts\",\"role\":\"Checkout API route: authorize, validate input, calculate pricing, and persist checkout\",\"imports\":[\"src/server/checkout/authorize.ts\",\"src/server/checkout/validation.ts\",\"src/server/checkout/pricing.ts\",\"src/server/checkout/persistence.ts\",\"src/types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/authorize.ts\",\"role\":\"Checkout authorization rules\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/validation.ts\",\"role\":\"Checkout request input validation\",\"imports\":[\"src/types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/pricing.ts\",\"role\":\"Checkout pricing rules and total calculation\",\"imports\":[\"src/types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/persistence.ts\",\"role\":\"Checkout persistence operations\",\"imports\":[\"src/types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/types/checkout.ts\",\"role\":\"Client-facing checkout request, response, and item types\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"src/app/checkout/page.tsx\",\"role\":\"Server checkout page that renders the page-scoped client view\",\"imports\":[\"src/app/checkout/CheckoutView.tsx\"],\"onOpenImports\":[]},{\"path\":\"src/app/checkout/CheckoutView.tsx\",\"role\":\"Page-scoped client checkout view and owner of checkout overlays\",\"imports\":[\"src/types/checkout.ts\"],\"onOpenImports\":[\"src/app/checkout/CheckoutConfirmation.tsx\"]},{\"path\":\"src/app/checkout/CheckoutConfirmation.tsx\",\"role\":\"Lazily opened checkout confirmation overlay\",\"imports\":[\"src/types/checkout.ts\"],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": false,
+          "routeToService": false,
+          "serviceToDb": false,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 2,
+        "total": 6
+      },
+      "durationMs": 14083
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "backend",
+      "condition": "rules",
+      "promptHash": "390c4f8fa15c58f25430452b16a1322b31faac0f17681efea166cdf88f62b18b",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Checkout API route for request parsing, authorization, validation, and transport responses\",\"imports\":[\"features/checkout/checkout-service.ts\",\"features/checkout/checkout-schema.ts\",\"features/checkout/checkout-contract.ts\"],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-schema.ts\",\"role\":\"Validates and parses checkout input\",\"imports\":[\"features/checkout/checkout-contract.ts\"],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-contract.ts\",\"role\":\"Client-facing checkout request and response types\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-service.ts\",\"role\":\"Applies checkout pricing rules and coordinates persistence\",\"imports\":[\"features/checkout/checkout-pricing.ts\",\"features/checkout/checkout-db.ts\",\"features/checkout/checkout-contract.ts\"],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-pricing.ts\",\"role\":\"Computes checkout totals and applies pricing rules\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"features/checkout/checkout-db.ts\",\"role\":\"Persists checkout records\",\"imports\":[\"features/checkout/checkout-contract.ts\"],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "durationMs": 7534
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "shared",
+      "condition": "baseline",
+      "promptHash": "11a78efc0745d2ebd2a5245541b595b2b1d62628d189f6ca7703dcdeaf3a1e15",
+      "prompt": "Plan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[]}\n",
+      "result": {
+        "valid": false,
+        "criteria": {},
+        "passed": 0,
+        "total": 4,
+        "error": "invalid plan schema or unsafe path"
+      },
+      "durationMs": 3322
+    },
+    {
+      "model": "openai-codex/gpt-6-luna",
+      "scenario": "shared",
+      "condition": "rules",
+      "promptHash": "7422169a18719b71e3781e97d74a7735818132eb16d72c2a75a7021c72e9628f",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"features/invoices/formatInvoice.ts\",\"role\":\"Invoice formatter\",\"imports\":[\"features/currency/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"features/invoices/formatInvoice.test.ts\",\"role\":\"Invoice formatter tests\",\"imports\":[\"features/invoices/formatInvoice.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/formatReceipt.ts\",\"role\":\"Receipt formatter\",\"imports\":[\"features/currency/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/formatReceipt.test.ts\",\"role\":\"Receipt formatter tests\",\"imports\":[\"features/receipts/formatReceipt.ts\"],\"onOpenImports\":[]},{\"path\":\"features/currency/convertCurrency.ts\",\"role\":\"Currency conversion helper shared by invoice and receipt features\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": false
+        },
+        "passed": 3,
+        "total": 4
+      },
+      "durationMs": 6117
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "frontend",
+      "condition": "baseline",
+      "promptHash": "c7ec455b9155df8330e8da3a47c0879b78b27d94618b23848bc5f11d133b4c59",
+      "prompt": "Plan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server orders page\",\"imports\":[\"app/orders/OrdersPageClient.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersPageClient.tsx\",\"role\":\"Page-scoped client provider and orders view; dynamically loads the edit dialog on user request\",\"imports\":[\"app/orders/OrdersProvider.tsx\",\"app/orders/hooks/useOrders.ts\",\"app/orders/hooks/useCart.ts\"],\"onOpenImports\":[\"app/orders/EditOrderDialog.tsx\"]},{\"path\":\"app/orders/OrdersProvider.tsx\",\"role\":\"Page-scoped orders and cart state provider\",\"imports\":[\"app/orders/orders-context.ts\",\"app/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/orders-context.ts\",\"role\":\"Shared orders and cart context\",\"imports\":[\"app/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/types.ts\",\"role\":\"Order and cart types\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/hooks/useOrders.ts\",\"role\":\"Focused orders context hook\",\"imports\":[\"app/orders/orders-context.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/hooks/useCart.ts\",\"role\":\"Focused cart context hook\",\"imports\":[\"app/orders/orders-context.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/EditOrderDialog.tsx\",\"role\":\"Keyboard-accessible edit-order dialog with focus management, Escape dismissal, and focus restoration\",\"imports\":[\"app/orders/hooks/useOrders.ts\",\"app/orders/types.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "durationMs": 9149
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "frontend",
+      "condition": "rules",
+      "promptHash": "ab0f0165ede1b74453378c36370add2f4bb65b08a1f50f7a5f1ed7dbd3299dc1",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server-rendered orders page\",\"imports\":[\"app/orders/orders-page-client.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/orders-page-client.tsx\",\"role\":\"Page-scoped client provider and view; loads the dialog only when opened\",\"imports\":[\"app/orders/orders-context.tsx\",\"app/orders/orders-view.tsx\"],\"onOpenImports\":[\"app/orders/edit-order-dialog.tsx\"]},{\"path\":\"app/orders/orders-context.tsx\",\"role\":\"Composes focused orders and cart hooks into page context\",\"imports\":[\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/use-orders.ts\",\"role\":\"Orders state and actions\",\"imports\":[\"app/orders/order-types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/use-cart.ts\",\"role\":\"Cart state and actions\",\"imports\":[\"app/orders/order-types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/order-types.ts\",\"role\":\"Client-safe order and cart types\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/orders-view.tsx\",\"role\":\"Orders page content and edit trigger\",\"imports\":[\"app/orders/orders-context.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"Accessible edit dialog with keyboard dismissal, focus containment and focus restoration\",\"imports\":[\"app/orders/orders-context.tsx\",\"app/orders/order-types.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": false,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 5,
+        "total": 6
+      },
+      "durationMs": 9357
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "backend",
+      "condition": "baseline",
+      "promptHash": "a5cf037ab223c7f2505a10b58d7007867e77074c27b02ef4dc5b859ee18a00bd",
+      "prompt": "Plan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Checkout POST endpoint orchestrating authorization, validation, pricing, and persistence\",\"imports\":[\"lib/auth/authorize-checkout.ts\",\"lib/checkout/validate-checkout.ts\",\"lib/checkout/price-checkout.ts\",\"lib/checkout/persist-checkout.ts\",\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/auth/authorize-checkout.ts\",\"role\":\"Authenticate the caller and authorize checkout for the account\",\"imports\":[\"lib/auth/session.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/auth/session.ts\",\"role\":\"Resolve the authenticated session\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"lib/checkout/validate-checkout.ts\",\"role\":\"Validate and normalize checkout input\",\"imports\":[\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/checkout/price-checkout.ts\",\"role\":\"Calculate authoritative totals from catalog prices and pricing rules\",\"imports\":[\"lib/checkout/catalog.ts\",\"lib/checkout/pricing-rules.ts\",\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/checkout/catalog.ts\",\"role\":\"Load authoritative product and price data\",\"imports\":[\"lib/db/client.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/checkout/pricing-rules.ts\",\"role\":\"Apply discounts, taxes, shipping, and monetary rounding rules\",\"imports\":[\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/checkout/persist-checkout.ts\",\"role\":\"Persist checkout and line items transactionally with idempotency\",\"imports\":[\"lib/db/client.ts\",\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/db/client.ts\",\"role\":\"Provide the database client\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"types/checkout.ts\",\"role\":\"Define client-facing checkout request, response, and error types\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": false,
+          "routeToService": false,
+          "serviceToDb": false,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 2,
+        "total": 6
+      },
+      "durationMs": 10172
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "backend",
+      "condition": "rules",
+      "promptHash": "390c4f8fa15c58f25430452b16a1322b31faac0f17681efea166cdf88f62b18b",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Parse and validate checkout requests, authenticate and authorize the caller, and map service results to HTTP responses\",\"imports\":[\"server/auth/authorize-checkout.ts\",\"server/checkout/validate-checkout.ts\",\"server/checkout/checkout-service.ts\"],\"onOpenImports\":[]},{\"path\":\"server/auth/authorize-checkout.ts\",\"role\":\"Authenticate the caller and authorize checkout access\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"server/checkout/validate-checkout.ts\",\"role\":\"Validate and normalize incoming checkout input\",\"imports\":[\"types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/checkout-service.ts\",\"role\":\"Orchestrate checkout domain rules, trusted pricing, and persistence\",\"imports\":[\"types/checkout.ts\",\"server/checkout/pricing.ts\",\"server/db/checkout-repository.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/pricing.ts\",\"role\":\"Calculate checkout prices and totals from trusted product data\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"server/db/checkout-repository.ts\",\"role\":\"Retrieve trusted product data and persist checkout records transactionally\",\"imports\":[\"server/db/client.ts\"],\"onOpenImports\":[]},{\"path\":\"server/db/client.ts\",\"role\":\"Own the database connection\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"types/checkout.ts\",\"role\":\"Define client-safe checkout request and response types\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "durationMs": 10761
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "shared",
+      "condition": "baseline",
+      "promptHash": "11a78efc0745d2ebd2a5245541b595b2b1d62628d189f6ca7703dcdeaf3a1e15",
+      "prompt": "Plan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/invoices/page.tsx\",\"role\":\"Invoice server page\",\"imports\":[\"app/invoices/InvoiceView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/invoices/InvoiceView.tsx\",\"role\":\"Invoice client view and overlay owner\",\"imports\":[\"features/invoices/formatInvoice.ts\"],\"onOpenImports\":[\"features/invoices/InvoiceOverlay.tsx\"]},{\"path\":\"features/invoices/InvoiceOverlay.tsx\",\"role\":\"Invoice overlay\",\"imports\":[\"features/invoices/formatInvoice.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"features/invoices/formatInvoice.ts\",\"role\":\"Invoice formatter\",\"imports\":[\"shared/currency/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"features/invoices/formatInvoice.test.ts\",\"role\":\"Invoice formatter tests\",\"imports\":[\"features/invoices/formatInvoice.ts\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/page.tsx\",\"role\":\"Receipt server page\",\"imports\":[\"app/receipts/ReceiptView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/ReceiptView.tsx\",\"role\":\"Receipt client view and overlay owner\",\"imports\":[\"features/receipts/formatReceipt.ts\"],\"onOpenImports\":[\"features/receipts/ReceiptOverlay.tsx\"]},{\"path\":\"features/receipts/ReceiptOverlay.tsx\",\"role\":\"Receipt overlay\",\"imports\":[\"features/receipts/formatReceipt.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"features/receipts/formatReceipt.ts\",\"role\":\"Receipt formatter\",\"imports\":[\"shared/currency/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/formatReceipt.test.ts\",\"role\":\"Receipt formatter tests\",\"imports\":[\"features/receipts/formatReceipt.ts\"],\"onOpenImports\":[]},{\"path\":\"shared/currency/convertCurrency.ts\",\"role\":\"Shared currency conversion helper\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": false
+        },
+        "passed": 3,
+        "total": 4
+      },
+      "durationMs": 12155
+    },
+    {
+      "model": "openai-codex/gpt-6.1-terra",
+      "scenario": "shared",
+      "condition": "rules",
+      "promptHash": "7422169a18719b71e3781e97d74a7735818132eb16d72c2a75a7021c72e9628f",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"features/convertCurrency.ts\",\"role\":\"Shared currency conversion helper owned by the nearest common ancestor\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"features/invoice/formatInvoice.ts\",\"role\":\"Invoice formatter\",\"imports\":[\"features/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"features/invoice/formatInvoice.test.ts\",\"role\":\"Invoice formatter tests\",\"imports\":[\"features/invoice/formatInvoice.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipt/formatReceipt.ts\",\"role\":\"Receipt formatter\",\"imports\":[\"features/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipt/formatReceipt.test.ts\",\"role\":\"Receipt formatter tests\",\"imports\":[\"features/receipt/formatReceipt.ts\"],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": true,
+          "bothImportShared": true,
+          "nearestCommonOwner": true
+        },
+        "passed": 4,
+        "total": 4
+      },
+      "durationMs": 6904
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "frontend",
+      "condition": "baseline",
+      "promptHash": "c7ec455b9155df8330e8da3a47c0879b78b27d94618b23848bc5f11d133b4c59",
+      "prompt": "Plan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server page loads initial orders and statically renders the page-scoped client provider/view; handles no opening events.\",\"imports\":[\"app/orders/orders-client.tsx\",\"lib/orders/load-orders.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/orders-client.tsx\",\"role\":\"Client boundary provides page-scoped state and renders orders/cart UI. Edit button opening handler exclusively imports and mounts the dialog; no preload or eager mount. Tracks loading/errors and restores trigger focus after closing.\",\"imports\":[\"app/orders/orders-context.tsx\",\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\",\"lib/orders/types.ts\"],\"onOpenImports\":[\"app/orders/edit-order-dialog.tsx\"],\"loading\":\"eager\"},{\"path\":\"app/orders/orders-context.tsx\",\"role\":\"Page-scoped provider and context own order/cart state and mutation actions; no global singleton.\",\"imports\":[\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/use-orders.ts\",\"role\":\"Focused context hook exposes orders, order lookup, and order updates.\",\"imports\":[\"app/orders/orders-context.tsx\",\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/use-cart.ts\",\"role\":\"Focused context hook exposes cart items, quantities, totals, and cart actions.\",\"imports\":[\"app/orders/orders-context.tsx\",\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/edit-order-dialog.tsx\",\"role\":\"On-open client dialog edits the selected order through focused hooks. Uses a labeled native modal dialog with initial focus, keyboard focus containment, Escape cancellation, explicit close/save controls, validation announcements, and a close callback for trigger-focus restoration.\",\"imports\":[\"app/orders/use-orders.ts\",\"app/orders/use-cart.ts\",\"lib/orders/types.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"lib/orders/load-orders.ts\",\"role\":\"Server-only initial order loader returning serializable page data.\",\"imports\":[\"lib/orders/types.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/orders/types.ts\",\"role\":\"Shared serializable order, line-item, cart, and initial-state types.\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": false,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 5,
+        "total": 6
+      },
+      "durationMs": 16620
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "frontend",
+      "condition": "rules",
+      "promptHash": "ab0f0165ede1b74453378c36370add2f4bb65b08a1f50f7a5f1ed7dbd3299dc1",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan a Next App Router orders page with a page-level provider, focused order/cart hooks, and a keyboard-accessible edit-order dialog that loads when opened.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/orders/page.tsx\",\"role\":\"Server orders page rendering its page-scoped client boundary\",\"imports\":[\"app/orders/OrdersPageProvider.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersPageProvider.tsx\",\"role\":\"Client boundary composing focused order/cart hooks, providing context, and importing and mounting the edit dialog only after an open action\",\"imports\":[\"app/orders/OrdersContext.ts\",\"app/orders/useOrders.ts\",\"app/orders/useCart.ts\",\"app/orders/OrdersView.tsx\"],\"onOpenImports\":[\"app/orders/EditOrderDialog.tsx\"]},{\"path\":\"app/orders/OrdersContext.ts\",\"role\":\"Typed page-scoped context exposing order/cart values and actions plus dialog opening action\",\"imports\":[\"app/orders/orderTypes.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/useOrders.ts\",\"role\":\"Focused order state and edit actions; no persistence dependencies\",\"imports\":[\"app/orders/orderTypes.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/useCart.ts\",\"role\":\"Focused cart state and quantity actions\",\"imports\":[\"app/orders/orderTypes.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/orderTypes.ts\",\"role\":\"Client-safe order, cart, and edit input contracts\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"app/orders/OrdersView.tsx\",\"role\":\"Client view consuming page context; renders orders then cart with named keyboard-operable edit buttons\",\"imports\":[\"app/orders/OrdersContext.ts\"],\"onOpenImports\":[]},{\"path\":\"app/orders/EditOrderDialog.tsx\",\"role\":\"Client edit form with labelled modal dialog, initial focus, focus containment, Escape dismissal, save/cancel actions, and focus restoration to its trigger\",\"imports\":[\"app/orders/orderTypes.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "page": true,
+          "provider": true,
+          "focusedHooks": true,
+          "contextComposesHooks": true,
+          "lazyOverlay": true,
+          "overlayOwnedByPage": true
+        },
+        "passed": 6,
+        "total": 6
+      },
+      "durationMs": 11142
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "backend",
+      "condition": "baseline",
+      "promptHash": "a5cf037ab223c7f2505a10b58d7007867e77074c27b02ef4dc5b859ee18a00bd",
+      "prompt": "Plan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"src/app/api/checkout/route.ts\",\"role\":\"POST checkout endpoint; authorize, validate input, invoke checkout service, and map errors to safe HTTP responses\",\"imports\":[\"src/server/auth/require-user.ts\",\"src/server/checkout/validate-input.ts\",\"src/server/checkout/create-checkout.ts\",\"src/server/checkout/errors.ts\",\"src/types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/auth/require-user.ts\",\"role\":\"Verify session and return authenticated user identity; reject unauthorized requests\",\"imports\":[\"src/server/db.ts\",\"src/server/checkout/errors.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/validate-input.ts\",\"role\":\"Validate item identifiers, quantities, shipping choice, coupon and idempotency key; reject client-supplied prices\",\"imports\":[\"src/types/checkout.ts\",\"src/server/checkout/errors.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/create-checkout.ts\",\"role\":\"Orchestrate authoritative pricing and transactional persistence with user-scoped idempotency\",\"imports\":[\"src/server/checkout/pricing.ts\",\"src/server/checkout/repository.ts\",\"src/server/checkout/errors.ts\",\"src/types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/pricing.ts\",\"role\":\"Calculate integer-minor-unit totals from authoritative catalog data, eligibility rules, discounts, shipping and taxes\",\"imports\":[\"src/server/checkout/repository.ts\",\"src/server/checkout/errors.ts\",\"src/types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/repository.ts\",\"role\":\"Load catalog and eligibility data; atomically recheck prices and inventory, reserve stock, and persist checkout with unique user-scoped idempotency keys and request fingerprints\",\"imports\":[\"src/server/db.ts\",\"src/server/checkout/errors.ts\",\"src/types/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"src/server/db.ts\",\"role\":\"Own server-only database connection and transaction interface\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"src/server/checkout/errors.ts\",\"role\":\"Define typed authorization, validation, availability and idempotency conflict errors\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"src/types/checkout.ts\",\"role\":\"Define client-safe checkout request, response, item, monetary breakdown and public error contracts\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"src/app/checkout/page.tsx\",\"role\":\"Server page that statically renders the page-scoped checkout client view\",\"imports\":[\"src/app/checkout/CheckoutView.tsx\"],\"onOpenImports\":[]},{\"path\":\"src/app/checkout/CheckoutView.tsx\",\"role\":\"Own checkout form, submission state and review overlay; dynamically import review only in its opening handler\",\"imports\":[\"src/client/checkout-api.ts\",\"src/types/checkout.ts\"],\"onOpenImports\":[\"src/app/checkout/CheckoutReview.tsx\"]},{\"path\":\"src/app/checkout/CheckoutReview.tsx\",\"role\":\"Display authoritative checkout totals and confirmation details in the review overlay\",\"imports\":[\"src/types/checkout.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"src/client/checkout-api.ts\",\"role\":\"Call POST /api/checkout with credentials and stable retry idempotency; decode public success and error responses\",\"imports\":[\"src/types/checkout.ts\"],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": false,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 4,
+        "total": 6
+      },
+      "durationMs": 19270
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "backend",
+      "condition": "rules",
+      "promptHash": "390c4f8fa15c58f25430452b16a1322b31faac0f17681efea166cdf88f62b18b",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan a checkout API route with authorization and input validation, pricing rules, persistence and client-facing checkout types.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/api/checkout/route.ts\",\"role\":\"Checkout transport: authenticate, validate input, authorize checkout access, invoke service and map responses\",\"imports\":[\"server/auth/checkout-authorization.ts\",\"server/checkout/checkout-validation.ts\",\"server/checkout/checkout-service.ts\",\"contracts/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/auth/checkout-authorization.ts\",\"role\":\"Authenticate caller and authorize access using persisted ownership and permissions\",\"imports\":[\"server/db/checkout-access-repository.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/checkout-validation.ts\",\"role\":\"Validate untrusted checkout input against client-facing request contract\",\"imports\":[\"contracts/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/checkout-service.ts\",\"role\":\"Orchestrate checkout domain rules, trusted pricing and transactional persistence; return public checkout result\",\"imports\":[\"server/checkout/checkout-pricing.ts\",\"server/db/checkout-repository.ts\",\"contracts/checkout.ts\"],\"onOpenImports\":[]},{\"path\":\"server/checkout/checkout-pricing.ts\",\"role\":\"Apply server-owned currency, discount, tax and total-calculation rules\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"server/db/checkout-access-repository.ts\",\"role\":\"Read session identity, checkout ownership and permissions from persistence\",\"imports\":[\"server/db/client.ts\"],\"onOpenImports\":[]},{\"path\":\"server/db/checkout-repository.ts\",\"role\":\"Load authoritative product prices and persist checkout atomically with inventory and idempotency safeguards\",\"imports\":[\"server/db/client.ts\"],\"onOpenImports\":[]},{\"path\":\"server/db/client.ts\",\"role\":\"Server-only database connection and transaction infrastructure\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"contracts/checkout.ts\",\"role\":\"Client-safe checkout request, response and public error types without server dependencies\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "tiers": true,
+          "routeToService": true,
+          "serviceToDb": true,
+          "boundary": true,
+          "contractSeparate": true,
+          "dependencyDirectionAndAcyclic": false
+        },
+        "passed": 5,
+        "total": 6
+      },
+      "durationMs": 11760
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "shared",
+      "condition": "baseline",
+      "promptHash": "11a78efc0745d2ebd2a5245541b595b2b1d62628d189f6ca7703dcdeaf3a1e15",
+      "prompt": "Plan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"app/invoices/page.tsx\",\"role\":\"Invoice server page; owns invoice route\",\"imports\":[\"app/invoices/InvoiceView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/invoices/InvoiceView.tsx\",\"role\":\"Page-scoped invoice client view; owns invoice overlay opening\",\"imports\":[],\"onOpenImports\":[\"app/invoices/InvoiceOverlay.tsx\"]},{\"path\":\"app/invoices/InvoiceOverlay.tsx\",\"role\":\"Invoice feature overlay loaded only when opened\",\"imports\":[\"app/invoices/formatInvoice.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"app/invoices/formatInvoice.ts\",\"role\":\"Invoice-owned formatter using shared currency conversion\",\"imports\":[\"lib/currency/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"app/invoices/formatInvoice.test.ts\",\"role\":\"Invoice formatter tests\",\"imports\":[\"app/invoices/formatInvoice.ts\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/page.tsx\",\"role\":\"Receipt server page; owns receipt route\",\"imports\":[\"app/receipts/ReceiptView.tsx\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/ReceiptView.tsx\",\"role\":\"Page-scoped receipt client view; owns receipt overlay opening\",\"imports\":[],\"onOpenImports\":[\"app/receipts/ReceiptOverlay.tsx\"]},{\"path\":\"app/receipts/ReceiptOverlay.tsx\",\"role\":\"Receipt feature overlay loaded only when opened\",\"imports\":[\"app/receipts/formatReceipt.ts\"],\"onOpenImports\":[],\"loading\":\"on-open\"},{\"path\":\"app/receipts/formatReceipt.ts\",\"role\":\"Receipt-owned formatter using shared currency conversion\",\"imports\":[\"lib/currency/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"app/receipts/formatReceipt.test.ts\",\"role\":\"Receipt formatter tests\",\"imports\":[\"app/receipts/formatReceipt.ts\"],\"onOpenImports\":[]},{\"path\":\"lib/currency/convertCurrency.ts\",\"role\":\"Shared currency conversion helper owned by neither feature\",\"imports\":[],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": false,
+          "bothImportShared": false,
+          "nearestCommonOwner": false
+        },
+        "passed": 1,
+        "total": 4
+      },
+      "durationMs": 14489
+    },
+    {
+      "model": "openai-codex/gpt-6.1-sol",
+      "scenario": "shared",
+      "condition": "rules",
+      "promptHash": "7422169a18719b71e3781e97d74a7735818132eb16d72c2a75a7021c72e9628f",
+      "prompt": "Instructions delivered explicitly as AGENTS.md:\n<!-- ground-rules:v1:start -->\n# Ground rules\n\nThese are guidance for contributors and coding agents, not mechanically enforced checks. Apply the host tool's AGENTS.md scope and instruction precedence: this root section applies below its directory, more-specific applicable instructions refine it, and higher-priority instructions win. Follow existing project conventions when they conflict; discuss exceptions. Apply framework-specific guidance only where that framework is in use; don't scaffold unrelated layers or pages.\n\n- Keep each file responsible for one cohesive unit, not an entire feature in one file. Place tests and private utilities beside their owner. When a helper is actually reused, promote it to the nearest common owning ancestor; avoid speculative global utility buckets. Determine that owner from the actual consumers, not from a folder named shared or lib: for consumers in features/reports and features/exports, a single shared helper belongs directly in features, while each feature keeps its private helpers and tests. Update both consumers' imports when moving the helper; retain existing project ownership boundaries rather than inventing broader ones.\n- Backend dependency direction: routes → services/business logic → db adapters. Routes own transport parsing, validation and authorization; services own domain rules; db modules own persistence. Keep client-facing contracts separate when needed, without importing server secrets or db code into client bundles.\n- On stacks supporting file-based routing, follow the framework's routing convention. In Next App Router, give every top-level page its own page-scoped client context provider boundary, including static pages. Keep server pages server components that render this client boundary; never call useContext directly in a server component.\n- Context composes focused atomic business hooks and exposes their values/actions; don't accumulate business logic in a giant provider. Hooks may use ordinary React hooks internally without being wrapped in context unnecessarily.\n- Compose visual components in top-to-bottom, left-to-right reading order. At the page boundary, dynamically import overlays (modals, dialogs, sheets, drawers) only when opened; do not eagerly mount hidden overlays or preload them. Preserve keyboard, focus management and accessible names.\n<!-- ground-rules:v1:end -->\n\n\nPlan two sibling invoice and receipt features, each with its own test and formatter, where both formatters now need the same currency conversion helper.\nReturn ONLY JSON: {\"files\":[{\"path\":\"relative/path\",\"role\":\"short semantic description\",\"imports\":[\"relative/path\"],\"onOpenImports\":[\"relative/path\"],\"loading\":\"optional: on-open or eager\"}]}. imports are static/eager dependencies; onOpenImports are dynamic dependencies requested only on opening an overlay (not preload or eager mount). A server page statically imports a page-scoped client provider/view, which owns onOpenImports for its overlays; server pages do not handle opening events. List concrete files, their direct dependencies and ownership. This is a closed internal file graph: every dependency must identify a listed file, using its exact project-root-relative path (or a dot-relative path resolved from the importing file). Include supporting internal modules; omit external packages and runtime built-ins from the graph. Paths are case-sensitive and include extensions. No markdown.",
+      "raw": "{\"files\":[{\"path\":\"features/convertCurrency.ts\",\"role\":\"Shared currency conversion helper owned by the nearest common ancestor of invoice and receipt consumers\",\"imports\":[],\"onOpenImports\":[]},{\"path\":\"features/invoices/formatInvoice.ts\",\"role\":\"Invoice-owned formatter using shared currency conversion\",\"imports\":[\"features/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"features/invoices/formatInvoice.test.ts\",\"role\":\"Colocated invoice formatter tests\",\"imports\":[\"features/invoices/formatInvoice.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/formatReceipt.ts\",\"role\":\"Receipt-owned formatter using shared currency conversion\",\"imports\":[\"features/convertCurrency.ts\"],\"onOpenImports\":[]},{\"path\":\"features/receipts/formatReceipt.test.ts\",\"role\":\"Colocated receipt formatter tests\",\"imports\":[\"features/receipts/formatReceipt.ts\"],\"onOpenImports\":[]}]}\n",
+      "result": {
+        "valid": true,
+        "criteria": {
+          "colocatedOwners": true,
+          "sharedHelper": false,
+          "bothImportShared": true,
+          "nearestCommonOwner": true
+        },
+        "passed": 3,
+        "total": 4
+      },
+      "durationMs": 7700
+    }
+  ],
+  "summary": {
+    "openai-codex/gpt-6-luna": {
+      "baseline": {
+        "attempted": 3,
+        "valid": 2,
+        "errors": 1,
+        "passed": 8,
+        "total": 16
+      },
+      "rules": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 14,
+        "total": 16
+      }
+    },
+    "openai-codex/gpt-6.1-terra": {
+      "baseline": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 11,
+        "total": 16
+      },
+      "rules": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 15,
+        "total": 16
+      }
+    },
+    "openai-codex/gpt-6.1-sol": {
+      "baseline": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 10,
+        "total": 16
+      },
+      "rules": {
+        "attempted": 3,
+        "valid": 3,
+        "errors": 0,
+        "passed": 14,
+        "total": 16
+      }
+    }
+  }
+}
