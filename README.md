@@ -11,9 +11,13 @@ An illustrative Next App Router frontend and modular monorepo backend might own:
 ```text
 apps/
 ├── web/app/orders/
-│   ├── page.tsx                 # server page renders page-scoped client provider/view
+│   ├── page.tsx                 # server page composes provider and visual children
 │   ├── OrdersProvider.tsx       # client context composes focused hooks
-│   ├── OrdersView.tsx           # visual composition; owns on-open dialog dependency
+│   ├── OrderSummary.tsx         # focused visual child
+│   ├── CustomerDetails.tsx      # focused visual child
+│   ├── DeliveryOptions.tsx      # focused visual child
+│   ├── PaymentDetails.tsx       # focused visual child
+│   ├── OrderActions.tsx         # client child owns on-open dialog dependency
 │   ├── EditOrderDialog.tsx      # accessible page-owned overlay
 │   ├── __tests__/
 │   │   └── orders.test.tsx      # page-owned test
@@ -44,7 +48,21 @@ packages/
 └── payments/index.ts            # payments' public entry point; no orders deep imports
 ```
 
-Every top-level Next page, including a static page, gets its own page-scoped client provider boundary; the server page itself remains a server component and never calls useContext. The page-scoped client view owns the `EditOrderDialog` dynamic dependency, requested **on opening**, not via an eagerly mounted hidden dialog or preload; the server page does not handle opening events. `OrdersProvider` composes focused hooks from the page's `__hooks__/` directory and publishes their values/actions; hooks can call React hooks directly. Within orders, route adapter imports cohesive operations from `services/`, which import db as needed; other packages use only orders' public facade/contracts, never its db or tables. The API host composes routes without absorbing capability business rules. One deployment and database are fine while boundaries stay explicit; extraction after measured scaling need still requires auth, failure and consistency decisions. Tests live in the nearest owner's `__tests__/`, including each operation's own tests; nontrivial private helpers live in its `__utils__/`. Do not create empty helper directories. Only on actual reuse, promote a helper into the nearest common owner's `__utils__/` (for example, `features/__utils__/currency.ts` for reports and exports), not a global bucket. This trades some extra file boundaries (even for static pages) for consistent page ownership and smaller client bundles; only overlays actually used by a page need exist. Does this separation match your preferred granularity?
+Every top-level Next page, including a static page, gets its own page-scoped client provider boundary; the server page itself remains a server component and never calls useContext or handles click events. For example, the illustrative server `page.tsx` composes children directly, without a mandatory View layer:
+
+```tsx
+<OrdersProvider>
+  <main className="flex gap-4">
+    <OrderSummary />
+    <CustomerDetails />
+    <DeliveryOptions />
+    <PaymentDetails />
+    <OrderActions />
+  </main>
+</OrdersProvider>
+```
+
+The page owns layout (direction, gap, alignment, responsiveness), while each child owns its internal styling. Sibling JSX and semantic DOM order follow the visual top-down/left-to-right reading order; do not scramble it with CSS `order`. The focused client `OrderActions` child owns the `EditOrderDialog` dynamic dependency, requested **only on opening**, not via an eagerly mounted hidden dialog or preload. `OrdersProvider` composes focused hooks from the page's `__hooks__/` directory and publishes their values/actions; hooks can call React hooks directly. Within orders, route adapter imports cohesive operations from `services/`, which import db as needed; other packages use only orders' public facade/contracts, never its db or tables. The API host composes routes without absorbing capability business rules. One deployment and database are fine while boundaries stay explicit; extraction after measured scaling need still requires auth, failure and consistency decisions. Tests live in the nearest owner's `__tests__/`, including each operation's own tests; nontrivial private helpers live in its `__utils__/`. Do not create empty helper directories. Only on actual reuse, promote a helper into the nearest common owner's `__utils__/` (for example, `features/__utils__/currency.ts` for reports and exports), not a global bucket. This trades some extra file boundaries (even for static pages) for consistent page ownership and smaller client bundles; only overlays actually used by a page need exist. Does this separation match your preferred granularity?
 
 ## Validation
 
