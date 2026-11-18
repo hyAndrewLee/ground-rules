@@ -1,5 +1,7 @@
 # Luna diagnosis and follow-up
 
+Current fixture 8 scopes the shared-plan prompt/rubric to JS/TS dunder conventions and makes backend instructions language-neutral. Backend scoring uses declared role/path edges, not `.ts` paths or a Go AST; a focused Go-shaped positive and forbidden-edge negative run through the public scorer offline. Previous raw JSON is unchanged; fixture 8 has no fresh live matrix, and earlier prompts are not comparable to current prompt-adherence measurements.
+
 Historical input: `history/2026-11-17T14-11-27-936Z-e2971040-c8d0-40fe-b009-0e1eae2502ee.json` (fixture 2, rubric 5). `bun test test/eval-regression.test.js` replays the raw responses through the public `score` interface and tests counterfactuals. No historical output or score is edited.
 
 ## Backend: schema ambiguity, not evidence of unsafe architecture
