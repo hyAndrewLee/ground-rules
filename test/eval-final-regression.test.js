@@ -11,10 +11,14 @@ test('actual formatter paths take precedence over a helper description listing i
   const terra = entry('terra', 'shared');
   assert.equal(terra.result.passed, 0); // Immutable rubric 6 observation.
   const plan = JSON.parse(terra.raw);
+  for (const f of plan.files) {
+    f.path = f.path.replace(/\/([^/]+\.test\.ts)$/, '/__tests__/$1').replace('features/currency-conversion.ts', 'features/__utils__/currency-conversion.ts');
+    f.imports = f.imports.map(p => p.replace('features/currency-conversion.ts', 'features/__utils__/currency-conversion.ts'));
+  }
   assert.equal(grade(plan, 'shared').passed, 4);
   const helper = plan.files[0];
   helper.path = 'features/invoice/currency-conversion.ts';
-  for (const f of plan.files) f.imports = f.imports.map(p => p === 'features/currency-conversion.ts' ? helper.path : p);
+  for (const f of plan.files) f.imports = f.imports.map(p => p === 'features/__utils__/currency-conversion.ts' ? helper.path : p);
   assert.equal(grade(plan, 'shared').criteria.nearestCommonOwner, false);
   plan.files.find(f => f.path.endsWith('receipt/formatter.ts')).imports = [];
   assert.equal(grade(plan, 'shared').criteria.bothImportShared, false);
