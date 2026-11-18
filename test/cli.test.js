@@ -1,8 +1,8 @@
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, writeFile, symlink, rm, mkdir, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, dirname, basename } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { install } from '../bin/ground-rules.js';
 import { score, run, invoke } from '../eval/run.js';
@@ -83,9 +83,12 @@ test('rejects corrupted/duplicate markers and symlinks without modifying content
   await assert.rejects(install(dir)); assert.equal(await readFile(join(dir, 'other'), 'utf8'), 'safe');
 }));
 test('packed tarball runs CLI with template in an external target', async () => fixture(async dir => {
-  const pack = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', dir], { encoding: 'utf8' }))[0];
-  assert.deepEqual(pack.files.map(f => f.path).sort(), ['README.md', 'bin/ground-rules.js', 'package.json', 'templates/client.md', 'templates/rules.md', 'templates/server.md']);
-  execFileSync('tar', ['-xf', join(dir, pack.filename), '-C', dir]);
+  const filename = execFileSync('bun', ['pm', 'pack', '--quiet', '--destination', dir], { encoding: 'utf8' }).trim();
+  const tarball = filename.startsWith('/') ? filename : join(dir, filename);
+  assert.equal(dirname(tarball), dir);
+  assert.match(basename(tarball), /^ground-rules-[^/]+\.tgz$/);
+  assert.deepEqual(execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n').map(p => p.replace(/^package\//, '')).sort(), ['README.md', 'bin/ground-rules.js', 'package.json', 'templates/client.md', 'templates/rules.md', 'templates/server.md']);
+  execFileSync('tar', ['-xf', tarball, '-C', dir]);
   const target = join(dir, 'target');
   execFileSync('mkdir', [target]);
   execFileSync(process.execPath, [join(dir, 'package/bin/ground-rules.js'), target]);
