@@ -11,7 +11,8 @@ An illustrative Next App Router frontend and modular monorepo backend might own:
 ```text
 apps/
 ├── web/app/orders/
-│   ├── page.tsx                 # server page composes provider and visual children
+│   ├── layout.tsx               # server route shell wraps children in provider once
+│   ├── page.tsx                 # server page composes visual children directly
 │   ├── OrdersProvider.tsx       # client context composes focused hooks
 │   ├── components/              # ordinary page-owned visual components
 │   │   ├── OrderSummary.tsx     # focused visual child
@@ -49,22 +50,32 @@ packages/
 └── payments/index.ts            # payments' public entry point; no orders deep imports
 ```
 
-Every top-level Next page, including a static page, gets its own page-scoped client provider boundary; the server page itself remains a server component and never calls useContext or handles click events. For example, the illustrative server `page.tsx` composes children directly, without a mandatory View layer:
+Every Next App Router page directory, including static pages, has its own `layout.tsx` beside `page.tsx`; the required root layout still exists. The server layout owns the route shell and wraps children in the page-scoped client provider once. For example, illustrative `orders/layout.tsx` and `orders/page.tsx` (imports omitted):
 
 ```tsx
-<OrdersProvider>
-  <main className="flex gap-4">
-    <OrderSummary />
-    <CustomerDetails />
-    <DeliveryOptions />
-    <PaymentDetails />
-    <OrderActions />
-  </main>
-</OrdersProvider>
+// orders/layout.tsx
+export default function OrdersLayout({ children }: { children: React.ReactNode }) {
+  return <OrdersProvider><section>{children}</section></OrdersProvider>;
+}
+
+// orders/page.tsx
+export default function OrdersPage() {
+  return (
+    <main className="flex gap-4">
+      <OrderSummary />
+      <CustomerDetails />
+      <DeliveryOptions />
+      <PaymentDetails />
+      <OrderActions />
+    </main>
+  );
+}
 ```
+
+The layout persists across navigation within its segment; do not assume it remounts on every render. Keep both layout and page server components unless client-only behavior genuinely requires otherwise. Neither calls useContext or handles clicks; the page does not duplicate the provider.
 
 The page imports its visual children from `./components/`; `OrderActions` loads `./EditOrderDialog` relative to that directory only when opened. `components/` is an ordinary page-owned directory, not `__components__/`; component-owned tests and nontrivial private helpers belong in `components/__tests__/` and `components/__utils__/` when needed, without empty scaffolding or mandatory per-component folders/barrels. The page owns layout (direction, gap, alignment, responsiveness), while each child owns its internal styling. Sibling JSX and semantic DOM order follow the visual top-down/left-to-right reading order; do not scramble it with CSS `order`. The focused client `OrderActions` child owns the `EditOrderDialog` dynamic dependency, requested **only on opening**, not via an eagerly mounted hidden dialog or preload. `OrdersProvider` composes focused hooks from the page's `__hooks__/` directory and publishes their values/actions; hooks can call React hooks directly. Within orders, route adapter imports cohesive operations from `services/`, which import db as needed; other packages use only orders' public facade/contracts, never its db or tables. The API host composes routes without absorbing capability business rules. One deployment and database are fine while boundaries stay explicit; extraction after measured scaling need still requires auth, failure and consistency decisions. Tests live in the nearest owner's `__tests__/`, including each operation's own tests; nontrivial private helpers live in its `__utils__/`. Do not create empty helper directories. Only on actual reuse, promote a helper into the nearest common owner's `__utils__/` (for example, `features/__utils__/currency.ts` for reports and exports), not a global bucket. This trades some extra file boundaries (even for static pages) for consistent page ownership and smaller client bundles; only overlays actually used by a page need exist. Does this separation match your preferred granularity?
 
 ## Validation
 
-Development uses Bun 1.2.23 (`bun test` or `bun run test`); `bun test` exercises the actual CLI, tarball, and offline scoring. `bun run eval` runs six paired architecture-plan prompts (three scenarios × baseline/rules) against each of `openai-codex/gpt-6-luna`, `openai-codex/gpt-6.1-terra`, and `openai-codex/gpt-6.1-sol`, requiring an already-authenticated `pi` executable. It writes a new immutable JSON run under `eval/history/`. These probes inject the generated instructions explicitly; they do not test AGENTS.md auto-discovery or generated source behavior. Existing live evals do not test modular-monorepo boundaries or final operation-owned service and page-hook layout; the offline shared-plan rubric checks formatter `__tests__/` and nearest-common-owner `__utils__/` only. The scorer checks declared plans, including dependency direction/cycles, colocated ownership, nearest common ancestor, and declared on-open (not static) imports; role classification uses role/path text heuristics and cannot prove generated code actually lazy-loads. Invalid outputs count toward the expected denominator and appear as errors. Historical scores across rubric versions are not comparable; fixture version 4 changes eval input assembly to inject the installed root plus only the relevant referenced document (client for frontend, server for backend, neither for shared); historical JSON and rubrics remain unchanged. Rubrics 6–7 correct demonstrated timing-label, hook, formatter-owner, shared-helper and independent-contract classification false negatives; they still require page-owned on-open edges, colocation, layer direction and nearest ownership. Fixture 6 includes final dunder ownership guidance; rubric 9 requires formatter tests in their owner's `__tests__/` and the shared helper in the nearest common owner's `__utils__/`. No live rerun or historical rescore was performed for this change; old scores are not comparable with rubric 9 and do not assess the new `components/` layout. The last fresh live matrix used rubric 6; the separately labeled rubric-7 artifact is an offline rescore, not another model run. Luna did not reach the 16/16 target. Prompt/rules changes also prevent treating successive samples as controlled causal comparisons. See [evaluation diagnosis and results](eval/diagnosis.md) for retained failures and counterfactuals. Small stochastic samples diagnose planning adherence, not causality. Live model calls are local-only, never CI.
+Development uses Bun 1.2.23 (`bun test` or `bun run test`); `bun test` exercises the actual CLI, tarball, and offline scoring. `bun run eval` runs six paired architecture-plan prompts (three scenarios × baseline/rules) against each of `openai-codex/gpt-6-luna`, `openai-codex/gpt-6.1-terra`, and `openai-codex/gpt-6.1-sol`, requiring an already-authenticated `pi` executable. It writes a new immutable JSON run under `eval/history/`. These probes inject the generated instructions explicitly; they do not test AGENTS.md auto-discovery or generated source behavior. Existing live evals do not test modular-monorepo boundaries or final operation-owned service and page-hook layout; the offline shared-plan rubric checks formatter `__tests__/` and nearest-common-owner `__utils__/` only. The scorer checks declared plans, including dependency direction/cycles, colocated ownership, nearest common ancestor, and declared on-open (not static) imports; role classification uses role/path text heuristics and cannot prove generated code actually lazy-loads. Invalid outputs count toward the expected denominator and appear as errors. Historical scores across rubric versions are not comparable; fixture version 4 changes eval input assembly to inject the installed root plus only the relevant referenced document (client for frontend, server for backend, neither for shared); historical JSON and rubrics remain unchanged. Rubrics 6–7 correct demonstrated timing-label, hook, formatter-owner, shared-helper and independent-contract classification false negatives; they still require page-owned on-open edges, colocation, layer direction and nearest ownership. Fixture 6 includes final dunder ownership guidance; rubric 9 requires formatter tests in their owner's `__tests__/` and the shared helper in the nearest common owner's `__utils__/`. Fixture 7 asks for a page-directory layout/provider and rubric 10 accepts a same-directory layout importing the provider, with a reachable page-owned client child declaring an on-open overlay edge. No live rerun or historical rescore was performed for this change; old scores are not comparable with rubric 10 and do not assess actual JSX, layout persistence or runtime lazy loading. The last fresh live matrix used rubric 6; the separately labeled rubric-7 artifact is an offline rescore, not another model run. Luna did not reach the 16/16 target. Prompt/rules changes also prevent treating successive samples as controlled causal comparisons. See [evaluation diagnosis and results](eval/diagnosis.md) for retained failures and counterfactuals. Small stochastic samples diagnose planning adherence, not causality. Live model calls are local-only, never CI.
