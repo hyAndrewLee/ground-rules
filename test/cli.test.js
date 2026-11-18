@@ -22,14 +22,15 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(first, /\.ground-rules\/server\.md/);
   assert.doesNotMatch(first, /never call useContext/);
   const client = await readFile(join(dir, '.ground-rules/client.md'), 'utf8');
-  assert.match(client, /every top-level page.*provider boundary, including static pages/);
+  assert.match(client, /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
+  assert.match(client, /layout owns its route shell and wraps `children` in the page-scoped client context provider once/);
   assert.match(client, /__hooks__\/useOrders\.ts.*__hooks__\/useCart\.ts/);
   assert.match(client, /__hooks__\/__tests__\/useOrders\.test\.ts/);
   assert.match(client, /orders\/__tests__\/orders\.test\.tsx/);
   assert.match(client, /orders\/components\/OrderSummary\.tsx.*orders\/components\/EditOrderDialog\.tsx/);
   assert.match(client, /components\/__tests__\/.*components\/__utils__\//);
   assert.doesNotMatch(first, /orders\/components\/OrderSummary\.tsx/);
-  assert.match(client, /page compose focused visual children.*siblings in JSX.*same order people see them/);
+  assert.match(client, /`page\.tsx` directly compose focused visual children.*siblings in JSX.*same order people see them/);
   assert.match(client, /client child that opens an overlay.*dynamic import, requested only when opened/);
   assert.doesNotMatch(client, /services\/createOrder\/createOrder\.ts/);
   assert.doesNotMatch(first, /__hooks__\/useOrders\.ts|services\/createOrder\/createOrder\.ts/);
@@ -124,10 +125,12 @@ test('packed tarball runs CLI with template in an external target', async () => 
   }
   assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /packages\/orders.*packages\/payments/);
   assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /services\/createOrder\/createOrder\.ts/);
+  assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
+  assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /layout owns its route shell and wraps `children` in the page-scoped client context provider once/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /__hooks__\/useOrders\.ts/);
   assert.match(root, /nearest owner's `__tests__\/`/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /__hooks__\/__tests__\/useOrders\.test\.ts.*orders\/__tests__\/orders\.test\.tsx/);
-  assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /page owns only layout.*each child owns its internal styling/);
+  assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /page owns only visual arrangement.*each child owns its internal styling/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /orders\/components\/OrderSummary\.tsx.*orders\/components\/EditOrderDialog\.tsx/);
   assert.doesNotMatch(root, /orders\/components\/OrderSummary\.tsx/);
   assert.doesNotMatch(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /orders\/components\/OrderSummary\.tsx/);
@@ -200,6 +203,32 @@ test('frontend on-open must be page-owned and not a static import', () => {
   files[4].path = 'elsewhere/dialog.tsx';
   assert.equal(check().criteria.overlayOwnedByPage, false);
 });
+test('frontend layout can own provider while page child owns on-open overlay', () => {
+  const files = [
+    { path: 'orders/layout.tsx', role: 'server layout', imports: ['orders/OrdersProvider.tsx'] },
+    { path: 'orders/page.tsx', role: 'server page', imports: ['orders/components/OrderActions.tsx'] },
+    { path: 'orders/OrdersProvider.tsx', role: 'client provider', imports: ['orders/__hooks__/useOrders.ts', 'orders/__hooks__/useCart.ts'] },
+    { path: 'orders/__hooks__/useOrders.ts', role: 'order hook', imports: [] },
+    { path: 'orders/__hooks__/useCart.ts', role: 'cart hook', imports: [] },
+    { path: 'orders/components/OrderActions.tsx', role: 'client actions', imports: [], onOpenImports: ['orders/components/EditOrderDialog.tsx'] },
+    { path: 'orders/components/EditOrderDialog.tsx', role: 'dialog', imports: [], loading: 'on-open' }
+  ];
+  const check = () => score(JSON.stringify({ files }), 'frontend').criteria;
+  assert.ok(Object.values(check()).every(Boolean));
+  files[0].imports = [];
+  assert.equal(check().provider, false); // Same-directory layout must connect to provider.
+  files[0].imports = ['orders/OrdersProvider.tsx'];
+  files[0].path = 'other/layout.tsx';
+  assert.equal(check().provider, false); // Unrelated layout does not wrap this page.
+  files[0].path = 'orders/layout.tsx';
+  files[5].onOpenImports = [];
+  files[5].imports = ['orders/components/EditOrderDialog.tsx'];
+  assert.equal(check().lazyOverlay, false);
+  files[5].imports = [];
+  files[5].onOpenImports = ['other/EditOrderDialog.tsx'];
+  files[6].path = 'other/EditOrderDialog.tsx';
+  assert.equal(check().overlayOwnedByPage, false);
+});
 test('fake subprocess history records both conditions and failures without overwriting', async () => fixture(async dir => {
   const fake = async ({ prompt }) => ({ raw: prompt.startsWith('Instructions') ? '{bad' : JSON.stringify({ files: [{ path: 'x.ts', role: 'test', imports: [] }] }) });
   const one = await run({ invokeModel: fake, outputDir: dir, selectedModels: ['fake/local'] });
@@ -208,14 +237,14 @@ test('fake subprocess history records both conditions and failures without overw
   const saved = JSON.parse(await readFile(one.path, 'utf8'));
   assert.equal(saved.entries.length, 6);
   assert.equal(saved.kind, 'offline-fixture');
-  assert.equal(saved.fixtureVersion, 6);
-  assert.equal(saved.rubricVersion, 9);
+  assert.equal(saved.fixtureVersion, 7);
+  assert.equal(saved.rubricVersion, 10);
   const [frontend, backend, shared] = ['frontend', 'backend', 'shared'].map(s => saved.entries.find(e => e.scenario === s && e.condition === 'rules').prompt);
-  assert.match(frontend, /every top-level page.*provider boundary/);
+  assert.match(frontend, /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   assert.doesNotMatch(frontend, /routes → services\/business logic/);
   assert.match(backend, /routes → services\/business logic/);
-  assert.doesNotMatch(backend, /every top-level page.*provider boundary/);
-  assert.doesNotMatch(shared, /every top-level page.*provider boundary|routes → services\/business logic/);
+  assert.doesNotMatch(backend, /every page directory has its own `layout\.tsx`/);
+  assert.doesNotMatch(shared, /every page directory has its own `layout\.tsx`|routes → services\/business logic/);
   assert.equal(saved.summary['fake/local'].rules.valid, 0);
   assert.equal(saved.summary['fake/local'].rules.errors, 3);
   assert.equal(saved.summary['fake/local'].rules.total, 16);
