@@ -26,6 +26,9 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(client, /__hooks__\/useOrders\.ts.*__hooks__\/useCart\.ts/);
   assert.match(client, /__hooks__\/__tests__\/useOrders\.test\.ts/);
   assert.match(client, /orders\/__tests__\/orders\.test\.tsx/);
+  assert.match(client, /orders\/components\/OrderSummary\.tsx.*orders\/components\/EditOrderDialog\.tsx/);
+  assert.match(client, /components\/__tests__\/.*components\/__utils__\//);
+  assert.doesNotMatch(first, /orders\/components\/OrderSummary\.tsx/);
   assert.match(client, /page compose focused visual children.*siblings in JSX.*same order people see them/);
   assert.match(client, /client child that opens an overlay.*dynamic import, requested only when opened/);
   assert.doesNotMatch(client, /services\/createOrder\/createOrder\.ts/);
@@ -35,7 +38,7 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(server, /services\/createOrder\/__tests__\/createOrder\.test\.ts/);
   assert.match(server, /services\/createOrder\/__utils__\/calculateOrderTotal\.ts/);
   assert.match(server, /not a giant `service\.ts` or God-service class/);
-  assert.doesNotMatch(server, /__hooks__\/useOrders\.ts/);
+  assert.doesNotMatch(server, /__hooks__\/useOrders\.ts|orders\/components\/OrderSummary\.tsx/);
   assert.match(server, /routes → services\/business logic → db adapters/);
   assert.match(server, /packages\/orders.*packages\/payments/);
   assert.match(server, /import only explicit public entry points\/contracts/);
@@ -125,6 +128,9 @@ test('packed tarball runs CLI with template in an external target', async () => 
   assert.match(root, /nearest owner's `__tests__\/`/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /__hooks__\/__tests__\/useOrders\.test\.ts.*orders\/__tests__\/orders\.test\.tsx/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /page owns only layout.*each child owns its internal styling/);
+  assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /orders\/components\/OrderSummary\.tsx.*orders\/components\/EditOrderDialog\.tsx/);
+  assert.doesNotMatch(root, /orders\/components\/OrderSummary\.tsx/);
+  assert.doesNotMatch(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /orders\/components\/OrderSummary\.tsx/);
   assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /services\/createOrder\/__tests__\/createOrder\.test\.ts/);
   assert.doesNotMatch(root, /packages\/orders|__hooks__\/useOrders\.ts|services\/createOrder\/createOrder\.ts|__hooks__\/__tests__\/useOrders\.test\.ts/);
 }));
