@@ -11,8 +11,8 @@ An illustrative Next App Router frontend and **TypeScript** modular-monorepo bac
 ```text
 apps/
 ├── web/app/orders/
-│   ├── layout.tsx               # server route shell wraps children in provider once
-│   ├── page.tsx                 # server page composes visual children directly
+│   ├── layout.tsx               # server shell owns outer main/arrangement and provider once
+│   ├── page.tsx                 # server page composes ordered visual siblings
 │   ├── OrdersProvider.tsx       # client context composes focused hooks
 │   ├── components/              # ordinary page-owned visual components
 │   │   ├── OrderSummary.tsx     # focused visual child
@@ -50,31 +50,35 @@ packages/
 └── payments/index.ts            # payments' public entry point; no orders deep imports
 ```
 
-Every Next App Router page directory, including static pages, has its own `layout.tsx` beside `page.tsx`; the required root layout still exists. The server layout owns the route shell and wraps children in the page-scoped client provider once. For example, illustrative `orders/layout.tsx` and `orders/page.tsx` (imports omitted):
+Every Next App Router page directory, including static pages, has its own `layout.tsx` beside `page.tsx`; the required root layout still exists. The server layout owns the route shell, outer container and arrangement, and wraps children in the page-scoped client provider once. Next automatically passes the page output as its children; the page does not import or invoke the route layout. For example, illustrative `orders/layout.tsx` and `orders/page.tsx` (imports omitted):
 
 ```tsx
 // orders/layout.tsx
 export default function OrdersLayout({ children }: { children: React.ReactNode }) {
-  return <OrdersProvider><section>{children}</section></OrdersProvider>;
+  return (
+    <OrdersProvider>
+      <main className="flex gap-4">{children}</main>
+    </OrdersProvider>
+  );
 }
 
 // orders/page.tsx
 export default function OrdersPage() {
   return (
-    <main className="flex gap-4">
+    <>
       <OrderSummary />
       <CustomerDetails />
       <DeliveryOptions />
       <PaymentDetails />
       <OrderActions />
-    </main>
+    </>
   );
 }
 ```
 
 The layout persists across navigation within its segment; do not assume it remounts on every render. Keep both layout and page server components unless client-only behavior genuinely requires otherwise. Neither calls useContext or handles clicks; the page does not duplicate the provider.
 
-The page imports its visual children from `./components/`; `OrderActions` loads `./EditOrderDialog` relative to that directory only when opened. `components/` is an ordinary page-owned directory, not `__components__/`; component-owned tests and nontrivial private helpers belong in `components/__tests__/` and `components/__utils__/` when needed, without empty scaffolding or mandatory per-component folders/barrels. The page owns layout (direction, gap, alignment, responsiveness), while each child owns its internal styling. Sibling JSX and semantic DOM order follow the visual top-down/left-to-right reading order; do not scramble it with CSS `order`. The focused client `OrderActions` child owns the `EditOrderDialog` dynamic dependency, requested **only on opening**, not via an eagerly mounted hidden dialog or preload. `OrdersProvider` composes focused hooks from the page's `__hooks__/` directory and publishes their values/actions; hooks can call React hooks directly. In the TypeScript orders example, the route adapter imports cohesive operations from `services/`, which import db as needed; other packages use only orders' public facade/contracts, never its db or tables. The API host composes routes without absorbing capability business rules. One deployment and database are fine while boundaries stay explicit; extraction after measured scaling need still requires auth, failure and consistency decisions. For this JS/TS layout, tests live in the nearest owner's `__tests__/`, including each operation's own tests; nontrivial private helpers live in its `__utils__/`. Do not create empty helper directories. Only on actual reuse, promote a helper into the nearest common owner's `__utils__/` (for example, `features/__utils__/currency.ts` for reports and exports), not a global bucket. This trades some extra file boundaries (even for static pages) for consistent page ownership and smaller client bundles; only overlays actually used by a page need exist. Does this separation match your preferred granularity?
+The page imports its visual children from `./components/`; `OrderActions` loads `./EditOrderDialog` relative to that directory only when opened. `components/` is an ordinary page-owned directory, not `__components__/`; component-owned tests and nontrivial private helpers belong in `components/__tests__/` and `components/__utils__/` when needed, without empty scaffolding or mandatory per-component folders/barrels. The layout owns the outer arrangement (direction, gap, alignment, responsiveness); the page owns the ordered composition of its visual children, while each child owns its internal styling. Sibling JSX and semantic DOM order follow the visual top-down/left-to-right reading order; do not scramble it with CSS `order`. The focused client `OrderActions` child owns the `EditOrderDialog` dynamic dependency, requested **only on opening**, not via an eagerly mounted hidden dialog or preload. `OrdersProvider` composes focused hooks from the page's `__hooks__/` directory and publishes their values/actions; hooks can call React hooks directly. In the TypeScript orders example, the route adapter imports cohesive operations from `services/`, which import db as needed; other packages use only orders' public facade/contracts, never its db or tables. The API host composes routes without absorbing capability business rules. One deployment and database are fine while boundaries stay explicit; extraction after measured scaling need still requires auth, failure and consistency decisions. For this JS/TS layout, tests live in the nearest owner's `__tests__/`, including each operation's own tests; nontrivial private helpers live in its `__utils__/`. Do not create empty helper directories. Only on actual reuse, promote a helper into the nearest common owner's `__utils__/` (for example, `features/__utils__/currency.ts` for reports and exports), not a global bucket. This trades some extra file boundaries (even for static pages) for consistent page ownership and smaller client bundles; only overlays actually used by a page need exist. Does this separation match your preferred granularity?
 
 An alternative **Go backend** mapping of the same boundaries (illustrative, not runnable) could be:
 
