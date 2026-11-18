@@ -8,26 +8,36 @@ Unpublished local preview: `bun pm pack`, then `npx --yes ./ground-rules-0.1.0.t
 
 An illustrative Next App Router frontend and modular monorepo backend might own:
 
-```
-apps/web/app/orders/page.tsx                  # server page; renders <OrdersProvider><OrdersView /></OrdersProvider>
-apps/web/app/orders/OrdersProvider.tsx        # client context; composes useOrders and useCart
-apps/web/app/orders/useOrders.ts              # focused order actions and state
-apps/web/app/orders/useCart.ts                # focused cart actions and state
-apps/web/app/orders/OrdersView.tsx            # visual composition: header, list, footer, edit button
-apps/web/app/orders/EditOrderDialog.tsx       # accessible dialog with focus return and Escape close
-apps/web/app/orders/orders.test.tsx           # nearby feature tests
-apps/api/routes/orders.ts                     # composition host mounts orders' public route adapter
-packages/orders/index.ts                      # public package entry point: facade and route adapter
-packages/orders/contracts.ts                  # client-safe serializable request/response DTOs
-packages/orders/routes.ts                     # internal transport adapter: validate/authenticate, call service
-packages/orders/service.ts                    # transport-independent pricing and order rules
-packages/orders/db.ts                         # owned persistence adapter and orders tables
-packages/orders/migrations/                   # orders-owned schema changes
-packages/payments/index.ts                    # payments' own public entry point; no orders deep imports
+```text
+apps/
+├── web/app/orders/
+│   ├── page.tsx                 # server page renders page-scoped client provider/view
+│   ├── OrdersProvider.tsx       # client context composes focused hooks
+│   ├── OrdersView.tsx           # visual composition; owns on-open dialog dependency
+│   ├── EditOrderDialog.tsx      # accessible page-owned overlay
+│   ├── orders.test.tsx          # nearby feature tests
+│   └── hooks/
+│       ├── useOrders.ts         # focused order actions and state
+│       ├── useOrders.test.ts    # hook-owned test
+│       └── useCart.ts           # focused cart actions and state
+└── api/routes/orders.ts        # composition host mounts orders' public route adapter
+packages/
+├── orders/
+│   ├── index.ts                 # public entry point: selected operations and route adapter
+│   ├── contracts.ts             # client-safe serializable DTOs
+│   ├── routes.ts                # internal transport adapter: validation/auth → services
+│   ├── db.ts                    # owned persistence adapter
+│   ├── migrations/              # orders-owned schema changes
+│   └── services/
+│       ├── createOrder.ts       # cohesive transport-independent operation
+│       ├── createOrder.test.ts  # operation-owned test
+│       ├── cancelOrder.ts
+│       └── getOrder.ts
+└── payments/index.ts            # payments' public entry point; no orders deep imports
 ```
 
-Every top-level Next page, including a static page, gets its own page-scoped client provider boundary; the server page itself remains a server component and never calls useContext. The page-scoped client view owns the `EditOrderDialog` dynamic dependency, requested **on opening**, not via an eagerly mounted hidden dialog or preload; the server page does not handle opening events. `OrdersProvider` composes focused hooks and publishes their values/actions; hooks can call React hooks directly. Within orders, route adapter imports service, service imports db; other packages use only orders' public facade/contracts, never its db or tables. The API host composes routes without absorbing capability business rules. One deployment and database are fine while boundaries stay explicit; extraction after measured scaling need still requires auth, failure and consistency decisions. Tests and private helpers begin beside their owners; if two features really use the same helper, move it to their nearest common ancestor, not a global utils bucket. This trades some extra file boundaries (even for static pages) for consistent page ownership and smaller client bundles; only overlays actually used by a page need exist. Does this separation match your preferred granularity?
+Every top-level Next page, including a static page, gets its own page-scoped client provider boundary; the server page itself remains a server component and never calls useContext. The page-scoped client view owns the `EditOrderDialog` dynamic dependency, requested **on opening**, not via an eagerly mounted hidden dialog or preload; the server page does not handle opening events. `OrdersProvider` composes focused hooks from the page's `hooks/` directory and publishes their values/actions; hooks can call React hooks directly. Within orders, route adapter imports cohesive operations from `services/`, which import db as needed; other packages use only orders' public facade/contracts, never its db or tables. The API host composes routes without absorbing capability business rules. One deployment and database are fine while boundaries stay explicit; extraction after measured scaling need still requires auth, failure and consistency decisions. Tests and private helpers begin beside their owners; if two features really use the same helper, move it to their nearest common ancestor, not a global utils bucket. This trades some extra file boundaries (even for static pages) for consistent page ownership and smaller client bundles; only overlays actually used by a page need exist. Does this separation match your preferred granularity?
 
 ## Validation
 
-Development uses Bun 1.2.23 (`bun test` or `bun run test`); `bun test` exercises the actual CLI, tarball, and offline scoring. `bun run eval` runs six paired architecture-plan prompts (three scenarios × baseline/rules) against each of `openai-codex/gpt-6-luna`, `openai-codex/gpt-6.1-terra`, and `openai-codex/gpt-6.1-sol`, requiring an already-authenticated `pi` executable. It writes a new immutable JSON run under `eval/history/`. These probes inject the generated instructions explicitly; they do not test AGENTS.md auto-discovery or generated source behavior. The existing evals do not test the modular-monorepo package-boundary claims. The scorer checks declared plans, including dependency direction/cycles, colocated ownership, nearest common ancestor, and declared on-open (not static) imports; role classification uses role/path text heuristics and cannot prove generated code actually lazy-loads. Invalid outputs count toward the expected denominator and appear as errors. Historical scores across rubric versions are not comparable; fixture version 4 changes eval input assembly to inject the installed root plus only the relevant referenced document (client for frontend, server for backend, neither for shared); historical JSON and rubrics remain unchanged. Rubrics 6–7 correct demonstrated timing-label, hook, formatter-owner, shared-helper and independent-contract classification false negatives; they still require page-owned on-open edges, colocation, layer direction and nearest ownership. The last fresh live matrix used rubric 6; the separately labeled rubric-7 artifact is an offline rescore, not another model run. Luna did not reach the 16/16 target. Prompt/rules changes also prevent treating successive samples as controlled causal comparisons. See [evaluation diagnosis and results](eval/diagnosis.md) for retained failures and counterfactuals. Small stochastic samples diagnose planning adherence, not causality. Live model calls are local-only, never CI.
+Development uses Bun 1.2.23 (`bun test` or `bun run test`); `bun test` exercises the actual CLI, tarball, and offline scoring. `bun run eval` runs six paired architecture-plan prompts (three scenarios × baseline/rules) against each of `openai-codex/gpt-6-luna`, `openai-codex/gpt-6.1-terra`, and `openai-codex/gpt-6.1-sol`, requiring an already-authenticated `pi` executable. It writes a new immutable JSON run under `eval/history/`. These probes inject the generated instructions explicitly; they do not test AGENTS.md auto-discovery or generated source behavior. The existing evals do not test the modular-monorepo package-boundary claims or adherence to these new `hooks/` and `services/` directories. The scorer checks declared plans, including dependency direction/cycles, colocated ownership, nearest common ancestor, and declared on-open (not static) imports; role classification uses role/path text heuristics and cannot prove generated code actually lazy-loads. Invalid outputs count toward the expected denominator and appear as errors. Historical scores across rubric versions are not comparable; fixture version 4 changes eval input assembly to inject the installed root plus only the relevant referenced document (client for frontend, server for backend, neither for shared); historical JSON and rubrics remain unchanged. Rubrics 6–7 correct demonstrated timing-label, hook, formatter-owner, shared-helper and independent-contract classification false negatives; they still require page-owned on-open edges, colocation, layer direction and nearest ownership. The last fresh live matrix used rubric 6; the separately labeled rubric-7 artifact is an offline rescore, not another model run. Luna did not reach the 16/16 target. Prompt/rules changes also prevent treating successive samples as controlled causal comparisons. See [evaluation diagnosis and results](eval/diagnosis.md) for retained failures and counterfactuals. Small stochastic samples diagnose planning adherence, not causality. Live model calls are local-only, never CI.

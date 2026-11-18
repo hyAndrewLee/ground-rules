@@ -19,8 +19,16 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(first, /\.ground-rules\/client\.md/);
   assert.match(first, /\.ground-rules\/server\.md/);
   assert.doesNotMatch(first, /never call useContext/);
-  assert.match(await readFile(join(dir, '.ground-rules/client.md'), 'utf8'), /every top-level page.*provider boundary, including static pages/);
+  const client = await readFile(join(dir, '.ground-rules/client.md'), 'utf8');
+  assert.match(client, /every top-level page.*provider boundary, including static pages/);
+  assert.match(client, /hooks\/useOrders\.ts.*hooks\/useCart\.ts/);
+  assert.match(client, /tests and private helpers beside their owner/);
+  assert.doesNotMatch(client, /services\/createOrder\.ts/);
+  assert.doesNotMatch(first, /hooks\/useOrders\.ts|services\/createOrder\.ts/);
   const server = await readFile(join(dir, '.ground-rules/server.md'), 'utf8');
+  assert.match(server, /services\/createOrder\.ts.*services\/cancelOrder\.ts.*services\/getOrder\.ts/);
+  assert.match(server, /not a giant `service\.ts` or God-service class/);
+  assert.doesNotMatch(server, /hooks\/useOrders\.ts/);
   assert.match(server, /routes → services\/business logic → db adapters/);
   assert.match(server, /packages\/orders.*packages\/payments/);
   assert.match(server, /import only explicit public entry points\/contracts/);
@@ -105,7 +113,9 @@ test('packed tarball runs CLI with template in an external target', async () => 
     assert.match(await readFile(join(target, `.ground-rules/${name}.md`), 'utf8'), /ground-rules:v1:start/);
   }
   assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /packages\/orders.*packages\/payments/);
-  assert.doesNotMatch(root, /packages\/orders/);
+  assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /services\/createOrder\.ts/);
+  assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /hooks\/useOrders\.ts/);
+  assert.doesNotMatch(root, /packages\/orders|hooks\/useOrders\.ts|services\/createOrder\.ts/);
 }));
 test('offline scoring rejects malformed paths and counts observable graph roles', () => {
   assert.equal(score('{', 'frontend').valid, false);
