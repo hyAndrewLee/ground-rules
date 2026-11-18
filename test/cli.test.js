@@ -46,7 +46,13 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(server, /Go, cohesive use-case files in one capability package/);
   assert.doesNotMatch(server, /index\.ts|__tests__\/|__utils__\/|go\.mod/);
   assert.match(server, /not one God service/);
+  assert.match(server, /thin, readable top-down sequence of explicitly named functions.*explicit inputs\/outputs and independently testable behavior/);
+  assert.match(server, /Run dependent steps only after the preceding step succeeds.*preserving its original cause and meaningful domain errors/);
+  assert.match(server, /operation and failed-step context.*without replacing the cause with a generic error/);
+  assert.match(server, /single responsibility is not a separate database transaction.*transaction\/rollback integrity/);
   assert.doesNotMatch(server, /__hooks__\/useOrders\.ts|orders\/components\/OrderSummary\.tsx/);
+  assert.doesNotMatch(first, /failed-step context|load order context/);
+  assert.doesNotMatch(client, /failed-step context|load order context/);
   assert.match(server, /transport adapters.*→ application\/business operations.*→ owned persistence adapters/);
   assert.match(server, /orders and payments modules or packages/);
   assert.match(server, /explicit public APIs and serializable contracts/);
@@ -130,10 +136,17 @@ test('packed tarball runs CLI with template in an external target', async () => 
     assert.match(root, new RegExp(`\\.ground-rules/${name}\\.md`));
     assert.match(await readFile(join(target, `.ground-rules/${name}.md`), 'utf8'), /ground-rules:v1:start/);
   }
-  assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /Go, cohesive use-case files in one capability package/);
-  assert.doesNotMatch(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /index\.ts|__tests__\/|__utils__\//);
+  const packedServer = await readFile(join(target, '.ground-rules/server.md'), 'utf8');
+  assert.match(packedServer, /Go, cohesive use-case files in one capability package/);
+  assert.match(packedServer, /thin, readable top-down sequence of explicitly named functions.*explicit inputs\/outputs and independently testable behavior/);
+  assert.match(packedServer, /Run dependent steps only after the preceding step succeeds.*preserving its original cause and meaningful domain errors/);
+  assert.match(packedServer, /operation and failed-step context.*without replacing the cause with a generic error/);
+  assert.match(packedServer, /single responsibility is not a separate database transaction.*transaction\/rollback integrity/);
+  assert.doesNotMatch(packedServer, /index\.ts|__tests__\/|__utils__\//);
+  assert.doesNotMatch(root, /failed-step context|load order context/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   const packedClient = await readFile(join(target, '.ground-rules/client.md'), 'utf8');
+  assert.doesNotMatch(packedClient, /failed-step context|load order context/);
   assert.match(packedClient, /automatic route `layout\.tsx` owns its route shell and wraps `children` in the page-scoped client context provider once.*does not add the visual container/);
   assert.match(packedClient, /Next automatically renders the page as those children; do not import or invoke the route layout in the page/);
   assert.match(packedClient, /required root layout.*Keep layout and page server components/);
