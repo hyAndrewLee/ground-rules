@@ -26,6 +26,8 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(client, /__hooks__\/useOrders\.ts.*__hooks__\/useCart\.ts/);
   assert.match(client, /__hooks__\/__tests__\/useOrders\.test\.ts/);
   assert.match(client, /orders\/__tests__\/orders\.test\.tsx/);
+  assert.match(client, /page compose focused visual children.*siblings in JSX.*same order people see them/);
+  assert.match(client, /client child that opens an overlay.*dynamic import, requested only when opened/);
   assert.doesNotMatch(client, /services\/createOrder\/createOrder\.ts/);
   assert.doesNotMatch(first, /__hooks__\/useOrders\.ts|services\/createOrder\/createOrder\.ts/);
   const server = await readFile(join(dir, '.ground-rules/server.md'), 'utf8');
@@ -122,6 +124,7 @@ test('packed tarball runs CLI with template in an external target', async () => 
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /__hooks__\/useOrders\.ts/);
   assert.match(root, /nearest owner's `__tests__\/`/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /__hooks__\/__tests__\/useOrders\.test\.ts.*orders\/__tests__\/orders\.test\.tsx/);
+  assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /page owns only layout.*each child owns its internal styling/);
   assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /services\/createOrder\/__tests__\/createOrder\.test\.ts/);
   assert.doesNotMatch(root, /packages\/orders|__hooks__\/useOrders\.ts|services\/createOrder\/createOrder\.ts|__hooks__\/__tests__\/useOrders\.test\.ts/);
 }));
