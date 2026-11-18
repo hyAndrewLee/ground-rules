@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, symlink, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, symlink, rm, mkdir, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -12,11 +12,15 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   const cli = join(process.cwd(), 'bin/ground-rules.js'), file = join(dir, 'AGENTS.md');
   assert.equal(spawnSync(process.execPath, [cli, '--check', dir]).status, 1);
   assert.equal(spawnSync(process.execPath, [cli, '--dry-run', dir]).status, 0);
+  assert.deepEqual(await readdir(dir), []);
   assert.equal(spawnSync(process.execPath, [cli, dir]).status, 0);
   const first = await readFile(file, 'utf8');
   assert.match(first, /Ground rules/);
-  assert.match(first, /every top-level page.*provider boundary, including static pages/);
-  assert.match(first, /never call useContext directly in a server component/);
+  assert.match(first, /\.ground-rules\/client\.md/);
+  assert.match(first, /\.ground-rules\/server\.md/);
+  assert.doesNotMatch(first, /never call useContext/);
+  assert.match(await readFile(join(dir, '.ground-rules/client.md'), 'utf8'), /every top-level page.*provider boundary, including static pages/);
+  assert.match(await readFile(join(dir, '.ground-rules/server.md'), 'utf8'), /routes → services\/business logic → db adapters/);
   assert.equal(spawnSync(process.execPath, [cli, '--check', dir]).status, 0);
   assert.equal(await install(dir), 'unchanged');
   const prefix = '雪 ☃\r\nLocal rule\r\n';
@@ -27,6 +31,46 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.ok(updated.startsWith(prefix) && updated.endsWith(suffix));
   assert.ok(!updated.includes('OLD Keep'));
   assert.equal(await install(dir), 'unchanged');
+}));
+test('upgrades legacy root and repairs missing or stale owned sidecars without touching unrelated files', async () => fixture(async dir => {
+  const root = join(dir, 'AGENTS.md'), side = join(dir, '.ground-rules');
+  await writeFile(root, 'Local\n\n<!-- ground-rules:v1:start -->\nOld detailed guidance\n<!-- ground-rules:v1:end -->\n');
+  await install(dir);
+  assert.match(await readFile(root, 'utf8'), /^Local\n/);
+  assert.doesNotMatch(await readFile(root, 'utf8'), /Old detailed guidance/);
+  await writeFile(join(side, 'keep.txt'), 'keep');
+  const client = join(side, 'client.md');
+  const original = await readFile(client, 'utf8');
+  await writeFile(client, 'Local sidecar\n' + original.replace('Client conventions', 'Stale conventions'));
+  assert.equal(await install(dir, 'check'), 'would-update');
+  assert.equal(await install(dir, 'dry-run'), 'would-update');
+  assert.match(await readFile(client, 'utf8'), /Stale conventions/);
+  await install(dir);
+  assert.match(await readFile(client, 'utf8'), /^Local sidecar\n/);
+  assert.doesNotMatch(await readFile(client, 'utf8'), /Stale conventions/);
+  await rm(join(side, 'server.md'));
+  assert.equal(await install(dir, 'check'), 'would-update');
+  await install(dir);
+  assert.equal(await readFile(join(side, 'keep.txt'), 'utf8'), 'keep');
+  assert.equal(await install(dir), 'unchanged');
+}));
+test('preflight refuses unowned or malformed sidecars and symlinked prefix without modifying root', async () => fixture(async dir => {
+  const root = join(dir, 'AGENTS.md'), side = join(dir, '.ground-rules');
+  await mkdir(side);
+  for (const value of ['personal notes', '<!-- ground-rules:v1:start -->\nunfinished']) {
+    await writeFile(join(side, 'client.md'), value);
+    await assert.rejects(install(dir));
+    assert.equal(await readFile(join(side, 'client.md'), 'utf8'), value);
+    await assert.rejects(readFile(root));
+  }
+  await rm(join(side, 'client.md'));
+  await symlink('missing', join(side, 'server.md'));
+  await assert.rejects(install(dir));
+  await assert.rejects(readFile(root));
+  await rm(side, { recursive: true });
+  await symlink(dir, side);
+  await assert.rejects(install(dir));
+  await assert.rejects(readFile(root));
 }));
 test('rejects corrupted/duplicate markers and symlinks without modifying content', async () => fixture(async dir => {
   const file = join(dir, 'AGENTS.md');
@@ -40,12 +84,16 @@ test('rejects corrupted/duplicate markers and symlinks without modifying content
 }));
 test('packed tarball runs CLI with template in an external target', async () => fixture(async dir => {
   const pack = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', dir], { encoding: 'utf8' }))[0];
-  assert.deepEqual(pack.files.map(f => f.path).sort(), ['README.md', 'bin/ground-rules.js', 'package.json', 'templates/rules.md']);
+  assert.deepEqual(pack.files.map(f => f.path).sort(), ['README.md', 'bin/ground-rules.js', 'package.json', 'templates/client.md', 'templates/rules.md', 'templates/server.md']);
   execFileSync('tar', ['-xf', join(dir, pack.filename), '-C', dir]);
   const target = join(dir, 'target');
   execFileSync('mkdir', [target]);
   execFileSync(process.execPath, [join(dir, 'package/bin/ground-rules.js'), target]);
-  assert.match(await readFile(join(target, 'AGENTS.md'), 'utf8'), /Ground rules/);
+  const root = await readFile(join(target, 'AGENTS.md'), 'utf8');
+  for (const name of ['client', 'server']) {
+    assert.match(root, new RegExp(`\\.ground-rules/${name}\\.md`));
+    assert.match(await readFile(join(target, `.ground-rules/${name}.md`), 'utf8'), /ground-rules:v1:start/);
+  }
 }));
 test('offline scoring rejects malformed paths and counts observable graph roles', () => {
   assert.equal(score('{', 'frontend').valid, false);
@@ -114,6 +162,13 @@ test('fake subprocess history records both conditions and failures without overw
   const saved = JSON.parse(await readFile(one.path, 'utf8'));
   assert.equal(saved.entries.length, 6);
   assert.equal(saved.kind, 'offline-fixture');
+  assert.equal(saved.fixtureVersion, 4);
+  const [frontend, backend, shared] = ['frontend', 'backend', 'shared'].map(s => saved.entries.find(e => e.scenario === s && e.condition === 'rules').prompt);
+  assert.match(frontend, /every top-level page.*provider boundary/);
+  assert.doesNotMatch(frontend, /routes → services\/business logic/);
+  assert.match(backend, /routes → services\/business logic/);
+  assert.doesNotMatch(backend, /every top-level page.*provider boundary/);
+  assert.doesNotMatch(shared, /every top-level page.*provider boundary|routes → services\/business logic/);
   assert.equal(saved.summary['fake/local'].rules.valid, 0);
   assert.equal(saved.summary['fake/local'].rules.errors, 3);
   assert.equal(saved.summary['fake/local'].rules.total, 16);
