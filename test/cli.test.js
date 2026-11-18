@@ -20,7 +20,14 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(first, /\.ground-rules\/server\.md/);
   assert.doesNotMatch(first, /never call useContext/);
   assert.match(await readFile(join(dir, '.ground-rules/client.md'), 'utf8'), /every top-level page.*provider boundary, including static pages/);
-  assert.match(await readFile(join(dir, '.ground-rules/server.md'), 'utf8'), /routes → services\/business logic → db adapters/);
+  const server = await readFile(join(dir, '.ground-rules/server.md'), 'utf8');
+  assert.match(server, /routes → services\/business logic → db adapters/);
+  assert.match(server, /packages\/orders.*packages\/payments/);
+  assert.match(server, /import only explicit public entry points\/contracts/);
+  assert.match(server, /no direct access to another capability's tables/);
+  assert.match(server, /measured load.*independently scaling/);
+  assert.doesNotMatch(first, /packages\/orders|measured load/);
+  assert.doesNotMatch(await readFile(join(dir, '.ground-rules/client.md'), 'utf8'), /packages\/orders|measured load/);
   assert.equal(spawnSync(process.execPath, [cli, '--check', dir]).status, 0);
   assert.equal(await install(dir), 'unchanged');
   const prefix = '雪 ☃\r\nLocal rule\r\n';
@@ -97,6 +104,8 @@ test('packed tarball runs CLI with template in an external target', async () => 
     assert.match(root, new RegExp(`\\.ground-rules/${name}\\.md`));
     assert.match(await readFile(join(target, `.ground-rules/${name}.md`), 'utf8'), /ground-rules:v1:start/);
   }
+  assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /packages\/orders.*packages\/payments/);
+  assert.doesNotMatch(root, /packages\/orders/);
 }));
 test('offline scoring rejects malformed paths and counts observable graph roles', () => {
   assert.equal(score('{', 'frontend').valid, false);
