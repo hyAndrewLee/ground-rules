@@ -17,7 +17,8 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   const first = await readFile(file, 'utf8');
   assert.match(first, /Ground rules/);
   assert.match(first, /\.ground-rules\/client\.md/);
-  assert.match(first, /nearest owner's `__tests__\/`/);
+  assert.match(first, /For JS\/TS projects.*owner's `__tests__\/`/);
+  assert.match(first, /In Go, tests normally sit beside implementation as `\*_test\.go`/);
   assert.match(first, /features\/__utils__\/currency\.ts/);
   assert.match(first, /\.ground-rules\/server\.md/);
   assert.doesNotMatch(first, /never call useContext/);
@@ -35,15 +36,14 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.doesNotMatch(client, /services\/createOrder\/createOrder\.ts/);
   assert.doesNotMatch(first, /__hooks__\/useOrders\.ts|services\/createOrder\/createOrder\.ts/);
   const server = await readFile(join(dir, '.ground-rules/server.md'), 'utf8');
-  assert.match(server, /services\/createOrder\/createOrder\.ts.*services\/cancelOrder\/cancelOrder\.ts/);
-  assert.match(server, /services\/createOrder\/__tests__\/createOrder\.test\.ts/);
-  assert.match(server, /services\/createOrder\/__utils__\/calculateOrderTotal\.ts/);
-  assert.match(server, /not a giant `service\.ts` or God-service class/);
+  assert.match(server, /Go, cohesive use-case files in one capability package/);
+  assert.doesNotMatch(server, /index\.ts|__tests__\/|__utils__\/|go\.mod/);
+  assert.match(server, /not one God service/);
   assert.doesNotMatch(server, /__hooks__\/useOrders\.ts|orders\/components\/OrderSummary\.tsx/);
-  assert.match(server, /routes → services\/business logic → db adapters/);
-  assert.match(server, /packages\/orders.*packages\/payments/);
-  assert.match(server, /import only explicit public entry points\/contracts/);
-  assert.match(server, /no direct access to another capability's tables/);
+  assert.match(server, /transport adapters.*→ application\/business operations.*→ owned persistence adapters/);
+  assert.match(server, /orders and payments modules or packages/);
+  assert.match(server, /explicit public APIs and serializable contracts/);
+  assert.match(server, /access its tables directly/);
   assert.match(server, /measured load.*independently scaling/);
   assert.doesNotMatch(first, /packages\/orders|measured load/);
   assert.doesNotMatch(await readFile(join(dir, '.ground-rules/client.md'), 'utf8'), /packages\/orders|measured load/);
@@ -51,11 +51,11 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.equal(await install(dir), 'unchanged');
   const prefix = '雪 ☃\r\nLocal rule\r\n';
   const suffix = '\r\nTail 😊\r\n';
-  await writeFile(file, prefix + first.replace('Keep each file', 'OLD Keep each file').trimEnd().replaceAll('\n', '\r\n') + suffix);
+  await writeFile(file, prefix + first.replace('Keep files cohesive', 'OLD Keep files cohesive').trimEnd().replaceAll('\n', '\r\n') + suffix);
   assert.equal(await install(dir), 'updated');
   const updated = await readFile(file, 'utf8');
   assert.ok(updated.startsWith(prefix) && updated.endsWith(suffix));
-  assert.ok(!updated.includes('OLD Keep'));
+  assert.ok(!updated.includes('OLD Keep files cohesive'));
   assert.equal(await install(dir), 'unchanged');
 }));
 test('upgrades legacy root and repairs missing or stale owned sidecars without touching unrelated files', async () => fixture(async dir => {
@@ -123,18 +123,18 @@ test('packed tarball runs CLI with template in an external target', async () => 
     assert.match(root, new RegExp(`\\.ground-rules/${name}\\.md`));
     assert.match(await readFile(join(target, `.ground-rules/${name}.md`), 'utf8'), /ground-rules:v1:start/);
   }
-  assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /packages\/orders.*packages\/payments/);
-  assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /services\/createOrder\/createOrder\.ts/);
+  assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /Go, cohesive use-case files in one capability package/);
+  assert.doesNotMatch(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /index\.ts|__tests__\/|__utils__\//);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /layout owns its route shell and wraps `children` in the page-scoped client context provider once/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /__hooks__\/useOrders\.ts/);
-  assert.match(root, /nearest owner's `__tests__\/`/);
+  assert.match(root, /For JS\/TS projects.*owner's `__tests__\/`/);
+  assert.match(root, /In Go, tests normally sit beside implementation as `\*_test\.go`/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /__hooks__\/__tests__\/useOrders\.test\.ts.*orders\/__tests__\/orders\.test\.tsx/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /page owns only visual arrangement.*each child owns its internal styling/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /orders\/components\/OrderSummary\.tsx.*orders\/components\/EditOrderDialog\.tsx/);
   assert.doesNotMatch(root, /orders\/components\/OrderSummary\.tsx/);
   assert.doesNotMatch(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /orders\/components\/OrderSummary\.tsx/);
-  assert.match(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /services\/createOrder\/__tests__\/createOrder\.test\.ts/);
   assert.doesNotMatch(root, /packages\/orders|__hooks__\/useOrders\.ts|services\/createOrder\/createOrder\.ts|__hooks__\/__tests__\/useOrders\.test\.ts/);
 }));
 test('offline scoring rejects malformed paths and counts observable graph roles', () => {
@@ -184,6 +184,23 @@ test('backend direction and cycles reject a superficially complete plan', () => 
   assert.equal(check().criteria.contractSeparate, false);
   files[3].imports = ['server/client.ts'];
   assert.equal(check().criteria.contractSeparate, false);
+});
+test('Go-shaped backend plan preserves direction without TypeScript layout', () => {
+  const files = [
+    { path: 'cmd/api/main.go', role: 'composition entry', imports: ['internal/orders/http.go'] },
+    { path: 'internal/orders/http.go', role: 'route adapter auth validation', imports: ['internal/orders/create_order.go'] },
+    { path: 'internal/orders/create_order.go', role: 'business operation', imports: ['internal/orders/repository.go'] },
+    { path: 'internal/orders/repository.go', role: 'db persistence', imports: [] },
+    { path: 'internal/orders/orders.go', role: 'client contract types', imports: [] },
+    { path: 'internal/orders/create_order_test.go', role: 'test', imports: ['internal/orders/create_order.go'] }
+  ];
+  const check = () => score(JSON.stringify({ files }), 'backend');
+  assert.equal(check().passed, 6);
+  files[3].imports = ['internal/orders/http.go'];
+  assert.equal(check().criteria.dependencyDirectionAndAcyclic, false);
+  files[3].imports = [];
+  files[1].imports.push('internal/orders/repository.go');
+  assert.equal(check().criteria.dependencyDirectionAndAcyclic, false);
 });
 test('frontend on-open must be page-owned and not a static import', () => {
   const files = [
@@ -237,14 +254,15 @@ test('fake subprocess history records both conditions and failures without overw
   const saved = JSON.parse(await readFile(one.path, 'utf8'));
   assert.equal(saved.entries.length, 6);
   assert.equal(saved.kind, 'offline-fixture');
-  assert.equal(saved.fixtureVersion, 7);
+  assert.equal(saved.fixtureVersion, 8);
   assert.equal(saved.rubricVersion, 10);
   const [frontend, backend, shared] = ['frontend', 'backend', 'shared'].map(s => saved.entries.find(e => e.scenario === s && e.condition === 'rules').prompt);
   assert.match(frontend, /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   assert.doesNotMatch(frontend, /routes → services\/business logic/);
-  assert.match(backend, /routes → services\/business logic/);
+  assert.match(backend, /transport adapters.*→ application\/business operations/);
   assert.doesNotMatch(backend, /every page directory has its own `layout\.tsx`/);
-  assert.doesNotMatch(shared, /every page directory has its own `layout\.tsx`|routes → services\/business logic/);
+  assert.match(shared, /JS\/TS project using owner-local __tests__ and __utils__/);
+  assert.doesNotMatch(shared, /every page directory has its own `layout\.tsx`|transport adapters.*→ application\/business operations/);
   assert.equal(saved.summary['fake/local'].rules.valid, 0);
   assert.equal(saved.summary['fake/local'].rules.errors, 3);
   assert.equal(saved.summary['fake/local'].rules.total, 16);
