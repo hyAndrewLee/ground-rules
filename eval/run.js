@@ -120,11 +120,14 @@ export async function run({ invokeModel = invoke, outputDir = join(root, 'eval/h
   const dirty = !!execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim();
   const entries = [];
   let rules;
+  const selected = {};
   try {
     await install(dir);
     rules = await readFile(join(dir, 'AGENTS.md'), 'utf8');
     for (const model of selectedModels) for (const [scenario, task] of Object.entries(scenarios)) for (const condition of ['baseline', 'rules']) {
-      const prompt = `${condition === 'rules' ? `Instructions delivered explicitly as AGENTS.md:\n${rules}\n\n` : ''}${task}\n${schema}`;
+      const reference = { frontend: 'client', backend: 'server' }[scenario];
+      if (condition === 'rules' && reference && !selected[reference]) selected[reference] = await readFile(join(dir, `.ground-rules/${reference}.md`), 'utf8');
+      const prompt = `${condition === 'rules' ? `Instructions delivered explicitly as AGENTS.md:\n${rules}${reference ? `\nReferenced .ground-rules/${reference}.md:\n${selected[reference]}` : ''}\n\n` : ''}${task}\n${schema}`;
       const started = Date.now();
       let response;
       try { response = await invokeModel({ model, prompt, cwd: dir }); } catch (e) { response = { raw: '', error: e.message }; }
@@ -136,7 +139,7 @@ export async function run({ invokeModel = invoke, outputDir = join(root, 'eval/h
     const subset = entries.filter(e => e.model === model && e.condition === condition);
     return [condition, { attempted: subset.length, valid: subset.filter(e => e.result.valid).length, errors: subset.filter(e => !e.result.valid).length, passed: subset.reduce((n, e) => n + e.result.passed, 0), total: subset.reduce((n, e) => n + e.result.total, 0) }];
   }))]));
-  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 3, rubricVersion: 7, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed instructions, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
+  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 4, rubricVersion: 7, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules + (selected.client ?? '') + (selected.server ?? '')), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed root and relevant referenced document only, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
   await mkdir(outputDir, { recursive: true });
   const path = join(outputDir, `${startedAt.replace(/[:.]/g, '-')}-${randomUUID()}.json`);
   const handle = await open(path, 'wx');

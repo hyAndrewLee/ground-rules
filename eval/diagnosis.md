@@ -1,6 +1,6 @@
 # Luna diagnosis and follow-up
 
-Historical input: `history/2026-11-17T14-11-27-936Z-e2971040-c8d0-40fe-b009-0e1eae2502ee.json` (fixture 2, rubric 5). `node --test test/eval-regression.test.js` replays the raw responses through the public `score` interface and tests counterfactuals. No historical output or score is edited.
+Historical input: `history/2026-11-17T14-11-27-936Z-e2971040-c8d0-40fe-b009-0e1eae2502ee.json` (fixture 2, rubric 5). `bun test test/eval-regression.test.js` replays the raw responses through the public `score` interface and tests counterfactuals. No historical output or score is edited.
 
 ## Backend: schema ambiguity, not evidence of unsafe architecture
 
@@ -40,7 +40,7 @@ Three **demonstrated rubric false negatives** motivate rubric 6 before the final
 - Terra frontend defines use-orders.ts/use-cart.ts, but descriptions omit the word hook. Rubric 5's name matcher only recognizes camelCase. Rubric 6 also recognizes conventional kebab/snake hook names; plain cart state modules still do not count.
 - Sol shared has exactly one helper, but descriptions of its two formatters say they use shared currency conversion. Rubric 5 counts all three descriptions as helper definitions. Rubric 6 excludes the identified formatter owners and tests from helper candidates; duplicate actual helpers and missing consumer imports still fail.
 
-`node --test test/eval-rubric.test.js` exercises these saved responses through public scoring with positive and negative counterfactuals. The scorer is still heuristic, not a source/type checker. Original JSON scores are unchanged; **cross-rubric scores are not comparable**. No rescored historical values are presented as new live observations.
+`bun test test/eval-rubric.test.js` exercises these saved responses through public scoring with positive and negative counterfactuals. The scorer is still heuristic, not a source/type checker. Original JSON scores are unchanged; **cross-rubric scores are not comparable**. No rescored historical values are presented as new live observations.
 
 Sol backend's rules plan sends route authorization through a helper directly to a persistence repository; the strict N-tier direction requirement is not waived. That recorded 5/6 is retained, not treated as proof of unsafe executed code. The final matrix remains diagnostic even if any model misses the target.
 
@@ -61,7 +61,7 @@ Final inspection exposed two more grader false negatives, fixed as **rubric 7**,
 - Terra shared places the helper first and describes its invoice/receipt formatter consumers. The owner matcher mistakes that prose for each formatter definition. Prefer each actual formatter path over incidental consumer descriptions; preserve colocation, both-consumer imports and exact common-directory checks.
 - Sol's independent contract says it has no server or database dependencies. The classifier sees database first and calls the contract a DB module. Recognize the client-contract classification before incidental persistence wording, while continuing to reject actual imports into server/service/DB modules. Sol still fails the strict dependency-direction criterion.
 
-`node --test test/eval-final-regression.test.js` tests these recorded positive cases and negative misplaced-helper/missing-import/server-contract cases. All earlier regressions remain tested too.
+`bun test test/eval-final-regression.test.js` tests these recorded positive cases and negative misplaced-helper/missing-import/server-contract cases. All earlier regressions remain tested too.
 
 ### Separately labeled offline rescore, not a third live matrix
 
