@@ -91,10 +91,10 @@ export function score(raw, scenario) {
     const helpers = matching(/shared.*(currency|convert)|(currency|convert).*shared/i).filter(f => !owners.some(o => o.formatter === f) && !/test/i.test(f.role + ' ' + f.path));
     const helper = helpers[0];
     criteria = {
-      colocatedOwners: owners.every(({ formatter, tests }) => formatter && tests.some(t => posix.dirname(t.path) === posix.dirname(formatter.path))),
+      colocatedOwners: owners.every(({ formatter, tests }) => formatter && tests.length > 0 && tests.every(t => posix.dirname(t.path) === posix.join(posix.dirname(formatter.path), '__tests__'))),
       sharedHelper: helpers.length === 1,
       bothImportShared: !!helper && owners.every(({ formatter }) => formatter && deps(formatter).includes(helper.path)),
-      nearestCommonOwner: !!helper && owners.every(o => o.formatter) && posix.dirname(helper.path) === commonDir(...owners.map(o => posix.dirname(o.formatter.path))) && !/^(utils|lib|common)\//.test(helper.path)
+      nearestCommonOwner: !!helper && owners.every(o => o.formatter) && posix.dirname(helper.path) === posix.join(commonDir(...owners.map(o => posix.dirname(o.formatter.path))), '__utils__')
     };
   }
   return { valid: true, criteria, passed: Object.values(criteria).filter(Boolean).length, total: rubric[scenario] };
@@ -139,7 +139,7 @@ export async function run({ invokeModel = invoke, outputDir = join(root, 'eval/h
     const subset = entries.filter(e => e.model === model && e.condition === condition);
     return [condition, { attempted: subset.length, valid: subset.filter(e => e.result.valid).length, errors: subset.filter(e => !e.result.valid).length, passed: subset.reduce((n, e) => n + e.result.passed, 0), total: subset.reduce((n, e) => n + e.result.total, 0) }];
   }))]));
-  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 4, rubricVersion: 7, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules + (selected.client ?? '') + (selected.server ?? '')), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed root and relevant referenced document only, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
+  const history = { kind: invokeModel === invoke ? 'live-model-probe' : 'offline-fixture', version: 1, fixtureVersion: 6, rubricVersion: 9, startedAt, endedAt: new Date().toISOString(), models: selectedModels, thinking: 'low', rulesSha256: hash(rules + (selected.client ?? '') + (selected.server ?? '')), source: { revision, dirty }, limitations: 'Architecture-plan adherence only: roles inferred heuristically from role/path labels, dependency timing is declared rather than verified in source. Small stochastic sample, not generated-code correctness or proof of causality. Explicit installed root and relevant referenced document only, not automatic AGENTS.md discovery. Historical scores across rubric versions are not comparable.', entries, summary };
   await mkdir(outputDir, { recursive: true });
   const path = join(outputDir, `${startedAt.replace(/[:.]/g, '-')}-${randomUUID()}.json`);
   const handle = await open(path, 'wx');

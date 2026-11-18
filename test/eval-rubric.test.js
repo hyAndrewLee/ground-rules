@@ -40,6 +40,10 @@ test('shared-helper references in formatter descriptions are not extra helper de
   const sol = entry('sol', 'shared');
   assert.equal(sol.result.criteria.sharedHelper, false);
   const plan = JSON.parse(sol.raw);
+  for (const f of plan.files) {
+    f.path = f.path.replace(/\/([^/]+\.test\.ts)$/, '/__tests__/$1').replace('features/convertCurrency.ts', 'features/__utils__/convertCurrency.ts');
+    f.imports = f.imports.map(p => p.replace('features/convertCurrency.ts', 'features/__utils__/convertCurrency.ts'));
+  }
   assert.equal(grade(plan, 'shared').passed, 4);
   plan.files.push({ path: 'features/otherCurrency.ts', role: 'Shared currency conversion helper', imports: [] });
   assert.equal(grade(plan, 'shared').criteria.sharedHelper, false); // Two real helpers still fail.

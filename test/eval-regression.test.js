@@ -25,9 +25,9 @@ test('reproduce Luna unresolved internal modules, with a closed-graph counterfac
 
 test('reproduce Luna global helper ownership, with a nearest-owner counterfactual', () => {
   const luna = entry('luna', 'shared');
-  assert.deepEqual(score(luna.raw, 'shared'), luna.result);
+  assert.equal(luna.result.passed, 3); // Immutable old-rubric observation.
   const plan = JSON.parse(luna.raw);
-  const move = path => path === 'lib/currency.ts' ? 'app/currency.ts' : path;
+  const move = path => path === 'lib/currency.ts' ? 'app/__utils__/currency.ts' : path.replace(/\/(format(?:Invoice|Receipt)\.test\.ts)$/, '/__tests__/$1');
   for (const file of plan.files) {
     file.path = move(file.path);
     file.imports = file.imports.map(move);
@@ -35,11 +35,16 @@ test('reproduce Luna global helper ownership, with a nearest-owner counterfactua
   assert.equal(grade(plan, 'shared').passed, 4);
   // Same imports but an unnecessarily broad root-level owner still fails.
   for (const file of plan.files) {
-    file.path = file.path.replace(/^app\/currency.ts$/, 'currency.ts');
-    file.imports = file.imports.map(path => path.replace(/^app\/currency.ts$/, 'currency.ts'));
+    file.path = file.path.replace(/^app\/__utils__\/currency.ts$/, 'currency.ts');
+    file.imports = file.imports.map(path => path.replace(/^app\/__utils__\/currency.ts$/, 'currency.ts'));
   }
   assert.equal(grade(plan, 'shared').criteria.nearestCommonOwner, false);
   const terra = entry('terra', 'shared');
-  assert.deepEqual(score(terra.raw, 'shared'), terra.result);
-  assert.equal(terra.result.passed, 4);
+  assert.equal(terra.result.passed, 4); // Immutable old-rubric observation.
+  const current = JSON.parse(terra.raw);
+  for (const file of current.files) {
+    file.path = file.path.replace(/\/([^/]+\.test\.ts)$/, '/__tests__/$1').replace('app/currency-conversion.ts', 'app/__utils__/currency-conversion.ts');
+    file.imports = file.imports.map(p => p.replace('app/currency-conversion.ts', 'app/__utils__/currency-conversion.ts'));
+  }
+  assert.equal(grade(current, 'shared').passed, 4);
 });
