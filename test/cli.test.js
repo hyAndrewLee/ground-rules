@@ -23,6 +23,7 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(first, /\.ground-rules\/server\.md/);
   assert.doesNotMatch(first, /never call useContext/);
   const client = await readFile(join(dir, '.ground-rules/client.md'), 'utf8');
+  assert.match(client, /each layout in its own standalone file, separate from `page\.tsx`/);
   assert.match(client, /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   assert.match(client, /automatic route `layout\.tsx` owns its route shell and wraps `children` in the page-scoped client context provider once.*does not add the visual container/);
   assert.match(client, /Next automatically renders the page as those children; do not import or invoke the route layout in the page/);
@@ -147,6 +148,7 @@ test('packed tarball runs CLI with template in an external target', async () => 
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   const packedClient = await readFile(join(target, '.ground-rules/client.md'), 'utf8');
   assert.doesNotMatch(packedClient, /failed-step context|load order context/);
+  assert.match(packedClient, /each layout in its own standalone file, separate from `page\.tsx`/);
   assert.match(packedClient, /automatic route `layout\.tsx` owns its route shell and wraps `children` in the page-scoped client context provider once.*does not add the visual container/);
   assert.match(packedClient, /Next automatically renders the page as those children; do not import or invoke the route layout in the page/);
   assert.match(packedClient, /required root layout.*Keep layout and page server components/);
