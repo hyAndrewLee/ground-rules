@@ -237,6 +237,10 @@ test('run scopes frontend pairs, separates hard violations/errors, saves complet
     assert.match(calls[1].prompt, /__components__\//);
     assert.doesNotMatch(calls[0].prompt, /__components__\//);
     assert.doesNotMatch(calls[0].prompt, /NEVER pass state|only exception|reads what it needs directly/);
+    assert.match(calls[0].prompt, /Frontend only: also return "flow"/);
+    assert.doesNotMatch(calls[0].prompt, /value-bearing props into page-specific components are forbidden/);
+    assert.match(calls[1].prompt, /Frontend only: also return "flow"/);
+    assert.match(calls[1].prompt, /NEVER pass state or actions\/callbacks through page-specific component props/);
     assert.match(calls[0].prompt, /complete state\/action data flow/);
     assert.match(calls[0].prompt, /"flow"/);
     assert.deepEqual(JSON.parse(await readFile(path, 'utf8')), history);
