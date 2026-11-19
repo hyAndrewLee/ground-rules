@@ -24,6 +24,12 @@ The target defaults to the current directory. `--dry-run` reports changes withou
 
 Read client rules for client work, server rules for server work, **both** for mixed work, and neither detailed sidecar for unrelated work. Tools do not automatically discover or load referenced sidecars; agents must read them when needed. The installer updates marked blocks and preserves text outside them, including in sidecars. Pre-existing unowned sidecars, malformed markers, symlink targets and a symlinked `.ground-rules` directory fail closed. The authoritative wording lives in [shared](templates/rules.md), [client](templates/client.md) and [server](templates/server.md) templates.
 
+## Project conventions first
+
+Before editing code, the installed root guidance asks agents to inspect applicable AGENTS.md instructions, relevant manifests and tool configuration, and a few nearby examples in the affected subsystem. Apply Ground Rules using the project's native patterns; surface a concrete conflict with local conventions or higher-priority scoped requirements rather than silently restructuring. The examples below illustrate principles, not a migration plan.
+
+The CLI only preserves existing instructions and upserts guidance documents. It does not inspect project source/configuration, infer compatibility, or guarantee an agent will follow the guidance; tests of emitted documents do not prove compatibility with real projects.
+
 ## Rules at a glance
 
 - **Client:** a standalone route layout wraps a page-scoped provider once; the page separately invokes a normal visual layout and composes its children in reading order. Page-specific children read shared state/actions from context or a focused hook, not through props (even for locally owned callbacks). Private UI state stays local; genuinely decoupled reusable public props, ordinary `children` and native same-component bindings remain valid. A page-owned child loads its overlay only on opening.

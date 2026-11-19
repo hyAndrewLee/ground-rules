@@ -134,8 +134,15 @@ test('packed tarball runs CLI with template in an external target', async () => 
   execFileSync('tar', ['-xf', tarball, '-C', dir]);
   const target = join(dir, 'target');
   execFileSync('mkdir', [target]);
+  const localInstructions = '# Local project instructions\nKeep the existing package layout.\n';
+  await writeFile(join(target, 'AGENTS.md'), localInstructions);
   execFileSync(process.execPath, [join(dir, 'package/bin/ground-rules.js'), target]);
   const root = await readFile(join(target, 'AGENTS.md'), 'utf8');
+  assert.ok(root.startsWith(localInstructions));
+  assert.match(root, /Before editing project code, discover the conventions in the affected package\/subsystem/);
+  assert.match(root, /applicable ancestor and nested AGENTS\.md instructions, relevant language\/framework\/package manifests and format\/lint\/build\/test configuration/);
+  assert.match(root, /small representative set of nearby implementation and tests/);
+  assert.match(root, /Higher-priority instructions and explicit scoped requirements take precedence.*surface the concrete conflict rather than silently overriding or restructuring/);
   for (const name of ['client', 'server']) {
     assert.match(root, new RegExp(`\\.ground-rules/${name}\\.md`));
     assert.match(await readFile(join(target, `.ground-rules/${name}.md`), 'utf8'), /ground-rules:v1:start/);
