@@ -11,7 +11,9 @@ test('on-open graph proves declared timing without redundant optional loading la
   const luna = entry('luna', 'frontend');
   assert.equal(luna.result.criteria.lazyOverlay, false); // Historical v5 observation stays intact.
   const plan = JSON.parse(luna.raw);
-  assert.equal(grade(plan, 'frontend').passed, 6);
+  assert.equal(grade(plan, 'frontend').passed, 6); // Original criteria only; NOT newly compliant.
+  assert.equal(grade(plan, 'frontend').compliance, 'invalid');
+  assert.equal(grade(plan, 'frontend').total, 7);
   const dialog = plan.files.find(f => f.path.endsWith('EditOrderDialog.tsx'));
   dialog.loading = 'eager';
   assert.equal(grade(plan, 'frontend').criteria.lazyOverlay, false);
@@ -28,7 +30,8 @@ test('recognize kebab-case focused hooks without counting arbitrary order state 
   const terra = entry('terra', 'frontend');
   assert.equal(terra.result.criteria.focusedHooks, false);
   const plan = JSON.parse(terra.raw);
-  assert.equal(grade(plan, 'frontend').passed, 6);
+  assert.equal(grade(plan, 'frontend').passed, 6); // Historical raw response lacks flow metadata.
+  assert.equal(grade(plan, 'frontend').compliance, 'invalid');
   const hook = plan.files.find(f => f.path.endsWith('use-cart.ts'));
   const old = hook.path;
   hook.path = 'app/orders/cart-state.ts'; // Role only says Cart state and actions, not hook.
