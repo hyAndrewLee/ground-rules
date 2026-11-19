@@ -167,6 +167,7 @@ Go package visibility and `*_test.go` replace TypeScript barrels and dunder dire
 
 ## Development and evaluation
 
+- `bun run lint` and `bun run format:check` validate the local Oxc baseline; `bun run format` applies it to tracked JS sources.
 - `bun test` (or `bun run test`) checks installer behavior, the actual packed CLI and offline scorer contracts. `bun pm pack --dry-run` previews package contents.
 - `bun run eval` makes **live, local-only** calls through an already-authenticated `pi` executable: three scenarios × baseline/rules for each configured model. It writes immutable JSON to `eval/history/`; do not run it for ordinary validation. Prompts explicitly inject the installed guidance (not AGENTS auto-discovery). Invalid responses remain errors in the denominator.
 - The current frontend fixture **10** / rubric **12** has seven criteria; `noPropDrilling` is a hard-failure gate, so 6/7 may still fail. The flow grader checks **self-reported plan semantics**, not real JSX or runtime behavior. The suite validates installer/scorer contracts, **not model effectiveness**; backend/shared checks also score declared plans rather than executed architecture.
