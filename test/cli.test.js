@@ -23,6 +23,9 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(first, /\.ground-rules\/server\.md/);
   assert.doesNotMatch(first, /never call useContext/);
   const client = await readFile(join(dir, '.ground-rules/client.md'), 'utf8');
+  assert.match(client, /NEVER pass state or actions\/callbacks through page-specific component props.*provider-owned or component-local/);
+  assert.match(client, /only exception for value-bearing component props is a genuinely reusable, decoupled component with explicit public props/);
+  assert.match(client, /native element attributes\/events bound in the same component.*component-local UI state.*not prop drilling/);
   assert.match(client, /each layout in its own standalone file, separate from `page\.tsx`/);
   assert.match(client, /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   assert.match(client, /automatic route `layout\.tsx` owns its route shell and wraps `children` in the page-scoped client context provider once.*does not add the visual container/);
@@ -32,10 +35,10 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(client, /__hooks__\/useOrders\.ts.*__hooks__\/useCart\.ts/);
   assert.match(client, /__hooks__\/__tests__\/useOrders\.test\.ts/);
   assert.match(client, /orders\/__tests__\/orders\.test\.tsx/);
-  assert.match(client, /orders\/components\/OrderSummary\.tsx.*orders\/components\/EditOrderDialog\.tsx/);
-  assert.match(client, /components\/__tests__\/.*components\/__utils__\//);
-  assert.doesNotMatch(first, /orders\/components\/OrderSummary\.tsx/);
-  assert.match(client, /`page\.tsx` explicitly wrap focused visual children in a normal page-owned presentational layout component.*`orders\/components\/OrdersLayout\.tsx` around five separate child lines.*not a fragment/);
+  assert.match(client, /orders\/__components__\/OrderSummary\.tsx.*orders\/__components__\/EditOrderDialog\.tsx/);
+  assert.match(client, /__components__\/__tests__\/.*__components__\/__utils__\//);
+  assert.doesNotMatch(first, /orders\/__components__\/OrderSummary\.tsx/);
+  assert.match(client, /`page\.tsx` explicitly wrap focused visual children in a normal page-owned presentational layout component.*`orders\/__components__\/OrdersLayout\.tsx` around five separate child lines.*not a fragment/);
   assert.match(client, /visual layout owns the outer styled container and arrangement.*page owns ordered composition/);
   assert.match(client, /Do not put a raw outer styled container in the page.*import\/invoke Next's automatic route layout as the visual wrapper/);
   assert.doesNotMatch(client, /five separate child lines in a fragment/);
@@ -51,7 +54,7 @@ test('CLI creates, checks, updates only owned section, preserves unicode and sur
   assert.match(server, /Run dependent steps only after the preceding step succeeds.*preserving its original cause and meaningful domain errors/);
   assert.match(server, /operation and failed-step context.*without replacing the cause with a generic error/);
   assert.match(server, /single responsibility is not a separate database transaction.*transaction\/rollback integrity/);
-  assert.doesNotMatch(server, /__hooks__\/useOrders\.ts|orders\/components\/OrderSummary\.tsx/);
+  assert.doesNotMatch(server, /__hooks__\/useOrders\.ts|orders\/__components__\/OrderSummary\.tsx/);
   assert.doesNotMatch(first, /failed-step context|load order context/);
   assert.doesNotMatch(client, /failed-step context|load order context/);
   assert.match(server, /transport adapters.*→ application\/business operations.*→ owned persistence adapters/);
@@ -148,6 +151,9 @@ test('packed tarball runs CLI with template in an external target', async () => 
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   const packedClient = await readFile(join(target, '.ground-rules/client.md'), 'utf8');
   assert.doesNotMatch(packedClient, /failed-step context|load order context/);
+  assert.match(packedClient, /NEVER pass state or actions\/callbacks through page-specific component props.*provider-owned or component-local/);
+  assert.match(packedClient, /only exception for value-bearing component props is a genuinely reusable, decoupled component with explicit public props/);
+  assert.match(packedClient, /forwarding through it into a page-specific component still violates this rule/);
   assert.match(packedClient, /each layout in its own standalone file, separate from `page\.tsx`/);
   assert.match(packedClient, /automatic route `layout\.tsx` owns its route shell and wraps `children` in the page-scoped client context provider once.*does not add the visual container/);
   assert.match(packedClient, /Next automatically renders the page as those children; do not import or invoke the route layout in the page/);
@@ -156,14 +162,16 @@ test('packed tarball runs CLI with template in an external target', async () => 
   assert.match(root, /For JS\/TS projects.*owner's `__tests__\/`/);
   assert.match(root, /In Go, tests normally sit beside implementation as `\*_test\.go`/);
   assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /__hooks__\/__tests__\/useOrders\.test\.ts.*orders\/__tests__\/orders\.test\.tsx/);
-  assert.match(packedClient, /`page\.tsx` explicitly wrap focused visual children.*`orders\/components\/OrdersLayout\.tsx` around five separate child lines.*not a fragment/);
+  assert.match(packedClient, /`page\.tsx` explicitly wrap focused visual children.*`orders\/__components__\/OrdersLayout\.tsx` around five separate child lines.*not a fragment/);
   assert.match(packedClient, /visual layout owns the outer styled container and arrangement.*page owns ordered composition/);
   assert.match(packedClient, /Do not put a raw outer styled container in the page.*import\/invoke Next's automatic route layout as the visual wrapper/);
   assert.doesNotMatch(packedClient, /five separate child lines in a fragment/);
   assert.doesNotMatch(packedClient, /page owns (only )?(visual )?(layout|arrangement)/i);
-  assert.match(await readFile(join(target, '.ground-rules/client.md'), 'utf8'), /orders\/components\/OrderSummary\.tsx.*orders\/components\/EditOrderDialog\.tsx/);
-  assert.doesNotMatch(root, /orders\/components\/OrderSummary\.tsx/);
-  assert.doesNotMatch(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /orders\/components\/OrderSummary\.tsx/);
+  assert.match(packedClient, /orders\/__components__\/OrderSummary\.tsx.*orders\/__components__\/EditOrderDialog\.tsx/);
+  assert.match(packedClient, /__components__\/__tests__\/.*__components__\/__utils__\//);
+  assert.doesNotMatch(packedClient, /ordinary `components\/`|not `__components__\/`/);
+  assert.doesNotMatch(root, /orders\/__components__\/OrderSummary\.tsx/);
+  assert.doesNotMatch(await readFile(join(target, '.ground-rules/server.md'), 'utf8'), /orders\/__components__\/OrderSummary\.tsx/);
   assert.doesNotMatch(root, /packages\/orders|__hooks__\/useOrders\.ts|services\/createOrder\/createOrder\.ts|__hooks__\/__tests__\/useOrders\.test\.ts/);
 }));
 test('offline scoring rejects malformed paths and counts observable graph roles', () => {
@@ -260,7 +268,8 @@ test('frontend layout can own provider while page child owns on-open overlay', (
     { path: 'orders/components/EditOrderDialog.tsx', role: 'dialog', imports: [], loading: 'on-open' }
   ];
   const check = () => score(JSON.stringify({ files }), 'frontend').criteria;
-  assert.ok(Object.values(check()).every(Boolean));
+  assert.ok(Object.entries(check()).filter(([name]) => name !== 'noPropDrilling').every(([, value]) => value));
+  assert.equal(check().noPropDrilling, false); // Historical six-criterion fixture has no flow metadata.
   files[0].imports = [];
   assert.equal(check().provider, false); // Same-directory layout must connect to provider.
   files[0].imports = ['orders/OrdersProvider.tsx'];
@@ -283,8 +292,8 @@ test('fake subprocess history records both conditions and failures without overw
   const saved = JSON.parse(await readFile(one.path, 'utf8'));
   assert.equal(saved.entries.length, 6);
   assert.equal(saved.kind, 'offline-fixture');
-  assert.equal(saved.fixtureVersion, 8);
-  assert.equal(saved.rubricVersion, 10);
+  assert.equal(saved.fixtureVersion, 10);
+  assert.equal(saved.rubricVersion, 12);
   const [frontend, backend, shared] = ['frontend', 'backend', 'shared'].map(s => saved.entries.find(e => e.scenario === s && e.condition === 'rules').prompt);
   assert.match(frontend, /every page directory has its own `layout\.tsx` alongside `page\.tsx`/);
   assert.doesNotMatch(frontend, /routes → services\/business logic/);
@@ -294,8 +303,9 @@ test('fake subprocess history records both conditions and failures without overw
   assert.doesNotMatch(shared, /every page directory has its own `layout\.tsx`|transport adapters.*→ application\/business operations/);
   assert.equal(saved.summary['fake/local'].rules.valid, 0);
   assert.equal(saved.summary['fake/local'].rules.errors, 3);
-  assert.equal(saved.summary['fake/local'].rules.total, 16);
-  assert.equal(saved.summary['fake/local'].baseline.valid, 3);
+  assert.equal(saved.summary['fake/local'].rules.total, 17);
+  assert.equal(saved.summary['fake/local'].baseline.valid, 2); // Frontend now requires flow metadata.
+  assert.equal(saved.summary['fake/local'].baseline.errors, 1);
   assert.ok(saved.entries.filter(e => e.condition === 'rules').every(e => e.prompt.includes('<!-- ground-rules:v1:start -->') && e.prompt.includes('<!-- ground-rules:v1:end -->')));
   assert.ok(saved.entries.filter(e => e.condition === 'baseline').every(e => !e.prompt.includes('ground-rules:v1:start')));
   assert.ok(saved.entries.every(e => e.promptHash && e.raw !== undefined && e.durationMs >= 0));
@@ -305,7 +315,7 @@ test('thrown invocation and missing executable remain failed attempted cases', a
   assert.match(failed.error, /ENOENT/);
   const { history } = await run({ invokeModel: async () => { throw Error('offline failure'); }, outputDir: dir, selectedModels: ['fake/local'] });
   for (const condition of ['baseline', 'rules']) {
-    assert.deepEqual(history.summary['fake/local'][condition], { attempted: 3, valid: 0, errors: 3, passed: 0, total: 16 });
+    assert.deepEqual(history.summary['fake/local'][condition], { attempted: 3, valid: 0, errors: 3, violations: 0, compliant: 0, passed: 0, total: 17 });
   }
   assert.ok(history.entries.every(e => e.result.error === 'offline failure' && e.result.total > 0));
 }));
