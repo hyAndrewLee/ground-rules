@@ -51,22 +51,29 @@ packages/
 └── payments/index.ts            # payments' public entry point; no orders deep imports
 ```
 
-Every Next App Router page directory, including static pages, has its own `layout.tsx` beside `page.tsx`; the required root layout still exists. Next automatically uses the route layout as a server shell/provider boundary, passing the page output as its children. The page explicitly invokes a separate, ordinary visual `OrdersLayout` component; it never imports or invokes Next's route layout. Illustrative snippets (not a runnable app):
+Every Next App Router page directory, including static pages, has its own `layout.tsx` beside `page.tsx`; the required root layout still exists. Next automatically uses the route layout as a server shell/provider boundary, passing the page output as its children. Each layout is defined in its own standalone file, separate from the page; a normal visual layout may be in the page-owned `components/` directory or colocated as the framework permits. The page explicitly invokes the separate visual `OrdersLayout` component; it never imports or invokes Next's route layout. These illustrative snippets are separate files, not multiple default exports in one file (not a runnable app):
+
+**`orders/layout.tsx` (Next route layout; reserved colocated route file)**
 
 ```tsx
-// orders/layout.tsx (Next route layout)
 import OrdersProvider from './OrdersProvider';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <OrdersProvider>{children}</OrdersProvider>;
 }
+```
 
-// orders/components/OrdersLayout.tsx (ordinary visual component)
+**`orders/components/OrdersLayout.tsx` (ordinary visual layout in its own file)**
+
+```tsx
 export default function OrdersLayout({ children }: { children: React.ReactNode }) {
   return <main className="flex gap-4">{children}</main>;
 }
+```
 
-// orders/page.tsx
+**`orders/page.tsx` (page in its own file)**
+
+```tsx
 import OrdersLayout from './components/OrdersLayout';
 import OrderSummary from './components/OrderSummary';
 import CustomerDetails from './components/CustomerDetails';
