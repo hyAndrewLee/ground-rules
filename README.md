@@ -10,9 +10,13 @@ An opt-in **AGENTS.md instruction installer**, not a linter or enforcement mecha
 bun bin/ground-rules.js --dry-run /path/to/project
 bun bin/ground-rules.js /path/to/project
 bun bin/ground-rules.js --check /path/to/project
+bun bin/ground-rules.js --client-only /path/to/project
+bun bin/ground-rules.js --server-only /path/to/project
+bun bin/ground-rules.js --client-only --check /path/to/project
+bun bin/ground-rules.js --server-only --dry-run /path/to/project
 ```
 
-The target defaults to the current directory. `--dry-run` reports changes without writing; `--check` exits 1 if an update is needed, 2 on error. The root `AGENTS.md` is plain text, never executable. For a local package preview, run `bun pm pack`; the actual packed CLI is exercised by the test suite. After publication, registry runners such as `bunx`, `npx` and `pnpm dlx` could use the package bin; they do **not** install this unpublished repo today.
+The target defaults to the current directory. Omit selection flags to install both sidecars; `--client-only` and `--server-only` are mutually exclusive and select only that sidecar and its root pointer. Switching modes updates the root and selected sidecar but retains any previously installed unselected sidecar (and its content), even though the root no longer references it. `--dry-run` reports changes without writing; `--check` exits 1 if an update is needed, 2 on error. The root `AGENTS.md` is plain text, never executable. For a local package preview, run `bun pm pack`; the actual packed CLI is exercised by the test suite. After publication, registry runners such as `bunx`, `npx` and `pnpm dlx` could use the package bin; they do **not** install this unpublished repo today.
 
 ## What gets installed
 
@@ -22,7 +26,7 @@ The target defaults to the current directory. `--dry-run` reports changes withou
 | `.ground-rules/client.md` | UI, pages, routing, context, hooks and overlays. |
 | `.ground-rules/server.md` | API, auth, business logic, persistence and contracts. |
 
-Read client rules for client work, server rules for server work, **both** for mixed work, and neither detailed sidecar for unrelated work. Tools do not automatically discover or load referenced sidecars; agents must read them when needed. The installer updates marked blocks and preserves text outside them, including in sidecars. Pre-existing unowned sidecars, malformed markers, symlink targets and a symlinked `.ground-rules` directory fail closed. The authoritative wording lives in [shared](templates/rules.md), [client](templates/client.md) and [server](templates/server.md) templates.
+With both installed, read client rules for client work, server rules for server work, **both** for mixed work, and neither detailed sidecar for unrelated work. Tools do not automatically discover or load referenced sidecars; agents must read them when needed. The installer updates marked blocks and preserves text outside them, including in sidecars. Selected pre-existing unowned sidecars, malformed markers, symlink targets and a symlinked `.ground-rules` directory fail closed; unselected sidecars are not inspected. The authoritative wording lives in [shared](templates/rules.md), [client](templates/client.md) and [server](templates/server.md) templates.
 
 ## Project conventions first
 

@@ -1,6 +1,6 @@
 import { test } from 'bun:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, writeFile, symlink, rm, mkdir, readdir } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile, symlink, rm, mkdir, readdir, chmod, stat, lstat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -125,6 +125,106 @@ test('rejects corrupted/duplicate markers and symlinks without modifying content
   await rm(file); await writeFile(join(dir, 'other'), 'safe'); await symlink('other', file);
   await assert.rejects(install(dir)); assert.equal(await readFile(join(dir, 'other'), 'utf8'), 'safe');
 }));
+test('CLI selects exact documents, checks selected staleness, and never writes during dry-run', async () => fixture(async dir => {
+  const cli = join(process.cwd(), 'bin/ground-rules.js');
+  const call = (target, ...flags) => spawnSync('node', [cli, ...flags, target], { encoding: 'utf8' });
+  for (const [flag, chosen, absent] of [['--client-only', 'client', 'server'], ['--server-only', 'server', 'client'], [null, 'client', null]]) {
+    const target = join(dir, chosen + (flag ?? 'both'));
+    await mkdir(target);
+    const flags = flag ? [flag] : [];
+    assert.equal(call(target, ...flags, '--check').status, 1);
+    assert.equal(call(target, ...flags, '--dry-run').status, 0);
+    assert.deepEqual(await readdir(target), []);
+    assert.equal(call(target, ...flags).status, 0);
+    const root = await readFile(join(target, 'AGENTS.md'), 'utf8');
+    const files = await readdir(join(target, '.ground-rules'));
+    assert.deepEqual(files, absent ? [`${chosen}.md`] : ['client.md', 'server.md']);
+    for (const name of ['client', 'server']) assert.equal(root.includes(`.ground-rules/${name}.md`), files.includes(`${name}.md`));
+    assert.doesNotMatch(root, /\{\{[^}]+\}\}/);
+    assert.equal(call(target, ...flags, '--check').status, 0);
+    assert.equal(call(target, ...flags).stdout.trim(), 'AGENTS.md: unchanged');
+    const selected = join(target, '.ground-rules', `${chosen}.md`);
+    const original = await readFile(selected, 'utf8');
+    await writeFile(selected, original.replace('conventions', 'STALE conventions'));
+    assert.equal(call(target, ...flags, '--check').status, 1);
+    assert.equal(call(target, ...flags, '--dry-run').status, 0);
+    assert.match(await readFile(selected, 'utf8'), /STALE conventions/);
+    assert.equal(call(target, ...flags).status, 0);
+    assert.equal(await readFile(selected, 'utf8'), original);
+    await rm(selected);
+    assert.equal(call(target, ...flags, '--check').status, 1);
+    assert.equal(call(target, ...flags, '--dry-run').status, 0);
+    assert.equal(call(target, ...flags).status, 0);
+  }
+}));
+test('mode switching preserves unselected content, permissions and symlinks; selected collisions fail before root update', async () => fixture(async dir => {
+  const cli = join(process.cwd(), 'bin/ground-rules.js');
+  const call = (...args) => spawnSync('node', [cli, ...args, dir], { encoding: 'utf8' });
+  const root = join(dir, 'AGENTS.md'), side = join(dir, '.ground-rules');
+  assert.equal(call().status, 0);
+  const server = join(side, 'server.md'), client = join(side, 'client.md');
+  await writeFile(server, 'Custom server content\n' + await readFile(server, 'utf8'));
+  await chmod(server, 0o600);
+  const unselected = await readFile(server);
+  assert.equal(call('--client-only').status, 0);
+  const clientRoot = await readFile(root, 'utf8');
+  assert.match(clientRoot, /\.ground-rules\/client\.md/);
+  assert.doesNotMatch(clientRoot, /\.ground-rules\/server\.md|\{\{[^}]+\}\}/);
+  assert.deepEqual(await readFile(server), unselected);
+  assert.equal((await stat(server)).mode & 0o777, 0o600);
+  assert.equal(call('--client-only', '--check').status, 0);
+  await rm(server);
+  await symlink('missing', server);
+  assert.equal(call('--client-only', '--check').status, 0);
+  assert.equal(call('--client-only').status, 0);
+  assert.ok((await lstat(server)).isSymbolicLink());
+  for (const flags of [['--server-only'], []]) {
+    const result = call(...flags);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /must be a regular file/);
+    assert.equal(await readFile(root, 'utf8'), clientRoot);
+  }
+  await rm(server);
+  await writeFile(server, 'unowned server');
+  assert.equal(call('--server-only').status, 2);
+  assert.match(call('--server-only').stderr, /existing sidecar has no ground-rules markers/);
+  assert.equal(await readFile(root, 'utf8'), clientRoot);
+  await rm(server);
+  assert.equal(call('--server-only').status, 0);
+  assert.match(await readFile(root, 'utf8'), /\.ground-rules\/server\.md/);
+  assert.doesNotMatch(await readFile(root, 'utf8'), /\.ground-rules\/client\.md/);
+  await writeFile(client, 'unowned client');
+  assert.equal(call('--server-only', '--check').status, 0);
+  assert.equal(await readFile(client, 'utf8'), 'unowned client');
+  assert.equal(call('--client-only').status, 2);
+  assert.match(call('--client-only').stderr, /existing sidecar has no ground-rules markers/);
+}));
+test('conflicts, unknown flags and selected malformed targets reject without writes', async () => fixture(async dir => {
+  const cli = join(process.cwd(), 'bin/ground-rules.js');
+  const call = (...args) => spawnSync('node', [cli, ...args, dir], { encoding: 'utf8' });
+  for (const flags of [['--client-only', '--server-only'], ['--unknown'], ['--client-only', '--unknown']]) {
+    const result = call(...flags);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, /Usage:/);
+    assert.deepEqual(await readdir(dir), []);
+  }
+  const side = join(dir, '.ground-rules'), root = join(dir, 'AGENTS.md');
+  await mkdir(side);
+  for (const value of ['unowned', '<!-- ground-rules:v1:start -->\nmissing', '<!-- ground-rules:v1:start -->\nX\n<!-- ground-rules:v1:end -->\n<!-- ground-rules:v1:start -->\nY\n<!-- ground-rules:v1:end -->']) {
+    await writeFile(join(side, 'client.md'), value);
+    assert.equal(call('--client-only').status, 2);
+    assert.equal(await readFile(join(side, 'client.md'), 'utf8'), value);
+    await assert.rejects(readFile(root));
+  }
+  await rm(join(side, 'client.md'));
+  await symlink('missing', join(side, 'client.md'));
+  assert.equal(call('--client-only').status, 2);
+  await assert.rejects(readFile(root));
+  await rm(side, { recursive: true });
+  await symlink(dir, side);
+  assert.equal(call('--server-only').status, 2);
+  await assert.rejects(readFile(root));
+}));
 test('packed tarball runs CLI with template in an external target', async () => fixture(async dir => {
   const filename = execFileSync('bun', ['pm', 'pack', '--quiet', '--destination', dir], { encoding: 'utf8' }).trim();
   const tarball = filename.startsWith('/') ? filename : join(dir, filename);
@@ -132,6 +232,18 @@ test('packed tarball runs CLI with template in an external target', async () => 
   assert.match(basename(tarball), /^ground-rules-[^/]+\.tgz$/);
   assert.deepEqual(execFileSync('tar', ['-tzf', tarball], { encoding: 'utf8' }).trim().split('\n').map(p => p.replace(/^package\//, '')).sort(), ['README.md', 'bin/ground-rules.js', 'package.json', 'templates/client.md', 'templates/rules.md', 'templates/server.md']);
   execFileSync('tar', ['-xf', tarball, '-C', dir]);
+  const packedCli = join(dir, 'package/bin/ground-rules.js');
+  for (const [flag, chosen, absent] of [['--client-only', 'client', 'server'], ['--server-only', 'server', 'client']]) {
+    const selectedTarget = join(dir, `packed-${chosen}`);
+    await mkdir(selectedTarget);
+    assert.equal(spawnSync('node', [packedCli, flag, '--check', selectedTarget]).status, 1);
+    assert.equal(spawnSync('node', [packedCli, flag, selectedTarget]).status, 0);
+    assert.deepEqual(await readdir(join(selectedTarget, '.ground-rules')), [`${chosen}.md`]);
+    const selectedRoot = await readFile(join(selectedTarget, 'AGENTS.md'), 'utf8');
+    assert.match(selectedRoot, new RegExp(`\\.ground-rules/${chosen}\\.md`));
+    assert.doesNotMatch(selectedRoot, new RegExp(`\\.ground-rules/${absent}\\.md|\\{\\{[^}]+\\}\\}`));
+    assert.equal(spawnSync('node', [packedCli, flag, '--check', selectedTarget]).status, 0);
+  }
   const target = join(dir, 'target');
   execFileSync('mkdir', [target]);
   const localInstructions = '# Local project instructions\nKeep the existing package layout.\n';
