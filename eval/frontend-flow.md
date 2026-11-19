@@ -1,7 +1,9 @@
-# Frontend flow evaluation (fixture 9 / rubric 11 / flow schema 1)
+# Frontend flow evaluation (current fixture 10 / rubric 12 / flow schema 1)
 
-The frontend plan now has **seven** numeric criteria. The original page/provider,
-focused hooks, hook composition and two page-owned lazy-overlay checks remain.
+The frontend plan has **seven** numeric criteria. Fixture 10 names the page-owned
+visual directory `__components__/`; rubric 12 closes the component-local
+prop-drilling loophole. The schema shape remains version 1. The original
+page/provider, focused hooks, hook composition and two page-owned lazy-overlay checks remain.
 The seventh, `noPropDrilling`, is **non-compensatory**:
 
 - `compliance: "compliant"`, `hardFailure: false`: valid declared flow without drilling.
@@ -64,8 +66,11 @@ components; it does not independently compile server/client boundaries.
 All prop edges preserve the original value ID, including callbacks, aliases and
 forwarding through reusable hops. Uses, native bindings and forwarded edges must
 have a reachable source (local ownership, context read or incoming prop). Any
-provider-owned value sent to a page-specific component is drilling, including a
-direct edge. Reusable targets may accept explicit public props only if their
+provider-owned **or component-local** state/action sent to a page-specific
+component is drilling, including a direct edge or forwarding over multiple
+hops. Private UI state does not need context just to stay local; its native
+attribute/event bindings in its owning component are valid. Reusable targets
+may accept explicit public props only if their
 entire static/dynamic dependency closure is page-decoupled; a reusable label
 cannot waive imports of page context, page hooks or other owned components/modules.
 Shared modules live outside page directories; `__hooks__/` files are page-modules.
@@ -99,7 +104,7 @@ still use role/path heuristics. No arbitrary generated code execution or compile
 framework is added. Installer/pack assertions prove emitted instruction text,
 not model effectiveness. One sample per condition/model is not causal evidence.
 
-## Fresh bounded frontend probe
+## Frozen pre-correction bounded frontend probe (fixture 9 / rubric 11)
 
 [Immutable live JSON](history/2026-11-19T01-22-18-142Z-a460d378-09bf-4645-b1e1-00400b7e345f.json),
 2026-11-19 01:22:18–01:25:37 UTC. Exactly six calls, no retries or substitutions,
@@ -121,13 +126,9 @@ plan-schema guard before flow scoring (`invalid plan schema or unsafe path`).
 These errors are retained, not repaired or interpreted as compliance. Terra
 baseline sends both provider state (`orders`) and callback (`editOrder`) from
 `OrdersView` to its page-specific `EditOrderDialog`; its original six criteria
-all pass, but drilling hard-fails. Terra rules reports direct context consumers
-and no forbidden prop edges. This is one compliant rules plan, **not** a claim
-that all models comply or that real JSX was validated. Four cases are errors,
-one is a violation, one is compliant. Saved-response tests reproduce all six
-raw outcomes without augmentation. No grader was weakened after this probe.
+all pass, but drilling hard-fails. Terra rules reported direct context consumers and was **recorded compliant under rubric 11**. It also forwarded locally owned `closeDialog` to a page-specific dialog, which **rubric 12 now hard-fails (6/7)**. Terra baseline additionally forwarded locally owned `closeEditor` (three current violations, versus two recorded provider-value violations). The four Luna/Sol errors remain unchanged. The frozen run has four errors, one violation and one compliant verdict under its original rubric; a current rescore has four errors and two violations. Tests keep the immutable recorded verdicts distinct from the corrected rescore. No new model samples were run; do not claim all models complied or that real JSX was validated.
 
-Fixture 9 changes prompts/guidance; rubric 11 and flow schema 1 change grading.
+Fixture 9 changes prompts/guidance; rubric 11 and flow schema 1 change grading. This probe predates the `__components__/` naming and local-value guard (fixture 10 / rubric 12). The follow-up was verified deterministically; no fresh model calls were made. Its Terra-compliant and Luna/Sol-error findings are not new-version results.
 **Cross-version score comparisons are not valid.** Existing JSON history is
 byte-preserved. Raw historical frontend plans without flow metadata are now
 explicitly invalid for this rule, never newly compliant. Tests inspecting their

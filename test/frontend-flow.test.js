@@ -88,6 +88,44 @@ for (const value of ['orders', 'edit']) for (const hops of [0, 1, 3]) test(`${va
   assert.ok(result.violations.length);
 });
 
+for (const [kind, id] of [['state', 'expanded'], ['action', 'toggleExpanded']]) for (const hops of [0, 1, 3]) test(`local ${kind} forwarded into page component (${hops} hops) hard-fails despite six architecture points`, () => {
+  const p = plan();
+  const owner = p.files[6].path, target = p.files[8].path;
+  p.flow.values.push({ id, kind, owner });
+  let from = owner;
+  for (let i = 0; i < hops; i++) {
+    const n = add(p, `orders/components/LocalHop${i}.tsx`);
+    p.files.find(f => f.path === from).imports.push(n.file);
+    p.flow.renders.push({ from, to: n.file });
+    p.flow.props.push({ from, to: n.file, value: id, prop: 'payload' });
+    from = n.file;
+  }
+  p.files.find(f => f.path === from).imports.push(target);
+  p.flow.renders.push({ from, to: target });
+  p.flow.props.push({ from, to: target, value: id, prop: 'payload' });
+  p.flow.nodes[8].uses = [...p.flow.nodes[8].uses, id];
+  const result = grade(p);
+  assert.equal(result.valid, true, result.error);
+  assert.equal(result.passed, 6);
+  assert.equal(result.criteria.noPropDrilling, false);
+  assert.equal(result.compliance, 'violation');
+  assert.equal(result.hardFailure, true);
+});
+
+test('local value can bind native attribute in its owner and feed a generic reusable public prop', () => {
+  const p = plan(), owner = p.files[6].path;
+  p.flow.values.push({ id: 'expanded', kind: 'state', owner });
+  p.flow.values.push({ id: 'toggle', kind: 'action', owner });
+  p.flow.bindings.push({ from: owner, value: 'expanded', attribute: 'aria-expanded' }, { from: owner, value: 'toggle', attribute: 'onClick' });
+  const reusable = add(p, 'ui/Toggle.tsx', 'reusable');
+  reusable.publicProps = ['expanded', 'onToggle'];
+  reusable.uses = ['expanded', 'toggle'];
+  p.files[6].imports.push(reusable.file);
+  p.flow.renders.push({ from: owner, to: reusable.file });
+  p.flow.props.push({ from: owner, to: reusable.file, value: 'expanded', prop: 'expanded' }, { from: owner, to: reusable.file, value: 'toggle', prop: 'onToggle' });
+  assert.equal(grade(p).compliance, 'compliant');
+});
+
 test('reusable-label laundering and forwarding through a reusable hop cannot pass', () => {
   const p = plan(); drill(p, 'edit', 1, true);
   assert.equal(grade(p).compliance, 'violation');
@@ -189,14 +227,16 @@ test('run scopes frontend pairs, separates hard violations/errors, saves complet
       return { raw: JSON.stringify(args.prompt.startsWith('Instructions') ? bad : plan()) };
     } });
     assert.equal(calls.length, 2);
-    assert.equal(history.fixtureVersion, 9);
-    assert.equal(history.rubricVersion, 11);
+    assert.equal(history.fixtureVersion, 10);
+    assert.equal(history.rubricVersion, 12);
     assert.equal(history.frontendFlowVersion, 1);
     assert.equal(history.entries[1].result.compliance, 'violation');
     assert.deepEqual(history.summary['fake/local'].rules, { attempted: 1, valid: 1, errors: 0, violations: 1, compliant: 0, passed: 6, total: 7 });
     assert.equal(history.summary['fake/local'].baseline.compliant, 1);
-    assert.match(calls[1].prompt, /NEVER prop drill/);
-    assert.doesNotMatch(calls[0].prompt, /NEVER prop drill|only exception|reads what it needs directly/);
+    assert.match(calls[1].prompt, /NEVER pass state or actions\/callbacks through page-specific component props/);
+    assert.match(calls[1].prompt, /__components__\//);
+    assert.doesNotMatch(calls[0].prompt, /__components__\//);
+    assert.doesNotMatch(calls[0].prompt, /NEVER pass state|only exception|reads what it needs directly/);
     assert.match(calls[0].prompt, /complete state\/action data flow/);
     assert.match(calls[0].prompt, /"flow"/);
     assert.deepEqual(JSON.parse(await readFile(path, 'utf8')), history);

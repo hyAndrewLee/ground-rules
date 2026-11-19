@@ -19,10 +19,25 @@ test('fresh frontend-only probe retains all six attempts and exact prompt hashes
   assert.deepEqual(history.entries.map(e => `${e.model}:${e.condition}`), models.flatMap(model => ['baseline', 'rules'].map(condition => `${model}:${condition}`)));
   for (const e of history.entries) assert.equal(createHash('sha256').update(e.prompt).digest('hex'), e.promptHash);
 });
-for (const e of history.entries) test(`raw live result remains ${e.result.compliance}: ${e.model} ${e.condition}`, () => {
-  assert.deepEqual(score(e.raw, e.scenario), e.result);
+for (const e of history.entries) test(`frozen result and current rescore: ${e.model} ${e.condition}`, () => {
+  const now = score(e.raw, e.scenario);
+  if (e.model === models[1] && e.condition === 'baseline') {
+    assert.equal(e.result.compliance, 'violation');
+    assert.equal(e.result.violations.length, 2);
+    assert.equal(now.compliance, 'violation');
+    assert.equal(now.passed, 6);
+    assert.equal(now.violations.length, 3); // Locally owned closeEditor also crossed into the dialog.
+    assert.match(now.violations[2], /closeEditor/);
+  } else if (e.model === models[1] && e.condition === 'rules') {
+    assert.equal(e.result.compliance, 'compliant'); // Recorded verdict remains untouched.
+    assert.equal(e.result.passed, 7);
+    assert.equal(now.compliance, 'violation'); // Current corrected policy rejects local closeDialog prop.
+    assert.equal(now.passed, 6);
+    assert.equal(now.hardFailure, true);
+    assert.deepEqual(now.violations, ['page action prop: app/orders/components/EditOrderControl.tsx -> app/orders/components/EditOrderDialog.tsx.onClose (closeDialog)']);
+  } else assert.deepEqual(now, e.result);
 });
-test('fresh results distinguish Terra drilling from compliant flow and preserve Luna/Sol errors', () => {
+test('frozen pre-correction findings distinguish Terra drilling from recorded compliance and retain Luna/Sol errors', () => {
   const pair = model => history.entries.filter(e => e.model === model).map(e => e.result);
   const [baseline, rules] = pair(models[1]);
   assert.equal(baseline.passed, 6);
