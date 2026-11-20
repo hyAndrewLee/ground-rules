@@ -28,8 +28,8 @@ async function fixture(fn) {
 }
 test("CLI creates, checks, updates only owned section, preserves unicode and surrounding CRLF bytes", async () =>
   fixture(async (dir) => {
-    const cli = join(process.cwd(), "bin/ground-rules.js"),
-      file = join(dir, "AGENTS.md");
+    const cli = join(process.cwd(), "bin/ground-rules.js");
+    const file = join(dir, "AGENTS.md");
     assert.equal(spawnSync(process.execPath, [cli, "--check", dir]).status, 1);
     assert.equal(spawnSync(process.execPath, [cli, "--dry-run", dir]).status, 0);
     assert.deepEqual(await readdir(dir), []);
@@ -156,8 +156,8 @@ test("CLI creates, checks, updates only owned section, preserves unicode and sur
   }));
 test("upgrades legacy root and repairs missing or stale owned sidecars without touching unrelated files", async () =>
   fixture(async (dir) => {
-    const root = join(dir, "AGENTS.md"),
-      side = join(dir, ".ground-rules");
+    const root = join(dir, "AGENTS.md");
+    const side = join(dir, ".ground-rules");
     await writeFile(
       root,
       "Local\n\n<!-- ground-rules:v1:start -->\nOld detailed guidance\n<!-- ground-rules:v1:end -->\n",
@@ -186,8 +186,8 @@ test("upgrades legacy root and repairs missing or stale owned sidecars without t
   }));
 test("preflight refuses unowned or malformed sidecars and symlinked prefix without modifying root", async () =>
   fixture(async (dir) => {
-    const root = join(dir, "AGENTS.md"),
-      side = join(dir, ".ground-rules");
+    const root = join(dir, "AGENTS.md");
+    const side = join(dir, ".ground-rules");
     await mkdir(side);
     for (const value of ["personal notes", "<!-- ground-rules:v1:start -->\nunfinished"]) {
       await writeFile(join(side, "client.md"), value);
@@ -243,8 +243,9 @@ test("CLI selects exact documents, checks selected staleness, and never writes d
       const root = await readFile(join(target, "AGENTS.md"), "utf8");
       const files = await readdir(join(target, ".ground-rules"));
       assert.deepEqual(files, absent ? [`${chosen}.md`] : ["client.md", "server.md"]);
-      for (const name of ["client", "server"])
+      for (const name of ["client", "server"]) {
         assert.equal(root.includes(`.ground-rules/${name}.md`), files.includes(`${name}.md`));
+      }
       assert.doesNotMatch(root, /\{\{[^}]+\}\}/);
       assert.equal(call(target, ...flags, "--check").status, 0);
       assert.equal(call(target, ...flags).stdout.trim(), "AGENTS.md: unchanged");
@@ -266,11 +267,11 @@ test("mode switching preserves unselected content, permissions and symlinks; sel
   fixture(async (dir) => {
     const cli = join(process.cwd(), "bin/ground-rules.js");
     const call = (...args) => spawnSync("node", [cli, ...args, dir], { encoding: "utf8" });
-    const root = join(dir, "AGENTS.md"),
-      side = join(dir, ".ground-rules");
+    const root = join(dir, "AGENTS.md");
+    const side = join(dir, ".ground-rules");
     assert.equal(call().status, 0);
-    const server = join(side, "server.md"),
-      client = join(side, "client.md");
+    const server = join(side, "server.md");
+    const client = join(side, "client.md");
     await writeFile(server, "Custom server content\n" + (await readFile(server, "utf8")));
     await chmod(server, 0o600);
     const unselected = await readFile(server);
@@ -321,8 +322,8 @@ test("conflicts, unknown flags and selected malformed targets reject without wri
       assert.match(result.stderr, /Usage:/);
       assert.deepEqual(await readdir(dir), []);
     }
-    const side = join(dir, ".ground-rules"),
-      root = join(dir, "AGENTS.md");
+    const side = join(dir, ".ground-rules");
+    const root = join(dir, "AGENTS.md");
     await mkdir(side);
     for (const value of [
       "unowned",

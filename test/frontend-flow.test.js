@@ -57,6 +57,7 @@ function plan() {
     nodes[index].reads = [{ context: "orders/Provider.tsx", values: ids }];
     nodes[index].uses = ids;
   }
+
   return {
     files,
     flow: {
@@ -91,11 +92,12 @@ const add = (p, file, kind = "page-component", imports = []) => {
     uses: [],
   };
   p.flow.nodes.push(n);
+
   return n;
 };
 function drill(p, value, hops = 1, reusable = false) {
-  const source = p.flow.nodes[6],
-    target = p.flow.nodes[8];
+  const source = p.flow.nodes[6];
+  const target = p.flow.nodes[8];
   source.reads = [{ context: "orders/Provider.tsx", values: [...new Set(["orders", value])] }];
   target.reads = [];
   target.uses = [value];
@@ -103,6 +105,7 @@ function drill(p, value, hops = 1, reusable = false) {
   let from = source.file;
   for (let i = 0; i < hops; i++) {
     const n = add(p, `ui/Hop${i}.tsx`, reusable ? "reusable" : "page-component");
+
     if (!reusable) {
       n.file = `orders/components/Hop${i}.tsx`;
       p.files.at(-1).path = n.file;
@@ -131,8 +134,9 @@ test("direct context consumption, layout children slots, local UI/native binding
   for (const [value, prop] of [
     ["edit", "onClick"],
     ["orders", "label"],
-  ])
+  ]) {
     p.flow.props.push({ from: p.files[7].path, to: reusable.file, value, prop });
+  }
   p.flow.values.push({ id: "expanded", kind: "state", owner: p.files[6].path });
   p.flow.bindings.push({ from: p.files[6].path, value: "expanded", attribute: "aria-expanded" });
   p.flow.bindings.push({ from: p.files[7].path, value: "edit", attribute: "onClick" });
@@ -142,8 +146,8 @@ test("direct context consumption, layout children slots, local UI/native binding
   assert.equal(result.total, 7);
 });
 
-for (const value of ["orders", "edit"])
-  for (const hops of [0, 1, 3])
+for (const value of ["orders", "edit"]) {
+  for (const hops of [0, 1, 3]) {
     test(`${value} prop drilling (${hops} intermediates) is non-compensatory despite all six original criteria`, () => {
       const p = plan();
       drill(p, value, hops);
@@ -156,16 +160,18 @@ for (const value of ["orders", "edit"])
       assert.equal(result.hardFailure, true);
       assert.ok(result.violations.length);
     });
+  }
+}
 
 for (const [kind, id] of [
   ["state", "expanded"],
   ["action", "toggleExpanded"],
-])
-  for (const hops of [0, 1, 3])
+]) {
+  for (const hops of [0, 1, 3]) {
     test(`local ${kind} forwarded into page component (${hops} hops) hard-fails despite six architecture points`, () => {
       const p = plan();
-      const owner = p.files[6].path,
-        target = p.files[8].path;
+      const owner = p.files[6].path;
+      const target = p.files[8].path;
       p.flow.values.push({ id, kind, owner });
       let from = owner;
       for (let i = 0; i < hops; i++) {
@@ -186,10 +192,12 @@ for (const [kind, id] of [
       assert.equal(result.compliance, "violation");
       assert.equal(result.hardFailure, true);
     });
+  }
+}
 
 test("local value can bind native attribute in its owner and feed a generic reusable public prop", () => {
-  const p = plan(),
-    owner = p.files[6].path;
+  const p = plan();
+  const owner = p.files[6].path;
   p.flow.values.push({ id: "expanded", kind: "state", owner });
   p.flow.values.push({ id: "toggle", kind: "action", owner });
   p.flow.bindings.push(
@@ -320,13 +328,19 @@ const invalidMutations = {
     p.files[1].imports = [];
   },
   "empty use": (p) => {
-    for (const n of p.flow.nodes) n.uses = [];
+    for (const n of p.flow.nodes) {
+      n.uses = [];
+    }
   },
   "state only": (p) => {
-    for (const n of p.flow.nodes) n.uses = n.uses.filter((id) => id !== "edit");
+    for (const n of p.flow.nodes) {
+      n.uses = n.uses.filter((id) => id !== "edit");
+    }
   },
   "action only": (p) => {
-    for (const n of p.flow.nodes) n.uses = n.uses.filter((id) => id !== "orders");
+    for (const n of p.flow.nodes) {
+      n.uses = n.uses.filter((id) => id !== "orders");
+    }
   },
   "fake slot value": (p) => {
     p.flow.slots[0].value = "orders";
@@ -339,7 +353,7 @@ const invalidMutations = {
     p.flow.nodes[6].page = null;
   },
 };
-for (const [name, mutate] of Object.entries(invalidMutations))
+for (const [name, mutate] of Object.entries(invalidMutations)) {
   test(`invalid/missing flow fails: ${name}`, () => {
     const p = plan();
     mutate(p);
@@ -351,6 +365,7 @@ for (const [name, mutate] of Object.entries(invalidMutations))
     assert.equal(result.criteria.noPropDrilling, false);
     assert.ok(result.error);
   });
+}
 
 test("run scopes frontend pairs, separates hard violations/errors, saves complete prompts and leaves baseline guidance-free", async () => {
   const dir = await mkdtemp(join(tmpdir(), "flow-eval-"));
@@ -364,6 +379,7 @@ test("run scopes frontend pairs, separates hard violations/errors, saves complet
       selectedScenarios: ["frontend"],
       invokeModel: async (args) => {
         calls.push(args);
+
         return { raw: JSON.stringify(args.prompt.startsWith("Instructions") ? bad : plan()) };
       },
     });

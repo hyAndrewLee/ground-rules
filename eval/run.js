@@ -44,14 +44,20 @@ const role = (f, re) => re.test(f.role) || re.test(f.path);
 const ancestor = (parent, child) =>
   child === parent || child.startsWith(parent === "." ? "" : parent + "/");
 const commonDir = (a, b) => {
-  const x = a.split("/"),
-    y = b.split("/");
+  const x = a.split("/");
+  const y = b.split("/");
   let n = 0;
-  while (n < x.length && x[n] === y[n]) n++;
+  while (n < x.length && x[n] === y[n]) {
+    n++;
+  }
+
   return x.slice(0, n).join("/") || ".";
 };
 export function score(raw, scenario) {
-  if (!(scenario in rubric)) throw new Error("unknown scenario");
+  if (!(scenario in rubric)) {
+    throw new Error("unknown scenario");
+  }
+
   const invalid = (error) => invalidResult(scenario, error);
   let data;
   try {
@@ -77,15 +83,18 @@ export function score(raw, scenario) {
             f.onOpenImports.every((p) => typeof p === "string" && p.length < 160))) &&
         (f.loading === undefined || ["on-open", "eager"].includes(f.loading)),
     )
-  )
+  ) {
     return invalid("invalid plan schema or unsafe path");
-  const files = data.files,
-    names = new Set(files.map((f) => f.path));
+  }
+
+  const files = data.files;
+  const names = new Set(files.map((f) => f.path));
   const normalized = (f, key) =>
     (f[key] ?? []).map((p) =>
       p.startsWith(".") ? posix.normalize(posix.join(posix.dirname(f.path), p)) : p,
     );
   const deps = (f) => [...normalized(f, "imports"), ...normalized(f, "onOpenImports")];
+
   if (
     names.size !== files.length ||
     files.some(
@@ -93,23 +102,33 @@ export function score(raw, scenario) {
         deps(f).some((p) => !pathOK(p) || !names.has(p)) ||
         normalized(f, "imports").some((p) => normalized(f, "onOpenImports").includes(p)),
     )
-  )
+  ) {
     return invalid("duplicate path or unresolved/unsafe import");
+  }
+
   const matching = (re) => files.filter((f) => role(f, re));
   const edge = (a, b, key = "imports") =>
     matching(a).some((f) => normalized(f, key).some((p) => matching(b).some((g) => g.path === p)));
   let criteria;
+
   if (scenario === "frontend") {
-    const pages = matching(/page|route/i),
-      overlays = matching(/dialog|modal|overlay|sheet|drawer/i);
+    const pages = matching(/page|route/i);
+    const overlays = matching(/dialog|modal|overlay|sheet|drawer/i);
     const reachable = (page, owner) => {
       const seen = new Set();
       const walk = (f) => {
-        if (f.path === owner.path) return true;
-        if (seen.has(f.path)) return false;
+        if (f.path === owner.path) {
+          return true;
+        }
+
+        if (seen.has(f.path)) {
+          return false;
+        }
         seen.add(f.path);
+
         return normalized(f, "imports").some((p) => walk(files.find((g) => g.path === p)));
       };
+
       return walk(page);
     };
     const layout = (page) =>
@@ -144,10 +163,10 @@ export function score(raw, scenario) {
       overlayOwnedByPage: overlays.some((f) => pages.some((p) => onOpenOwner(p, f))),
     };
   } else if (scenario === "backend") {
-    const route = /route/i,
-      service = /service|business/i,
-      db = /db|database|persist/i,
-      contract = /client.*contract|contract.*client|client.*type|type.*client/i;
+    const route = /route/i;
+    const service = /service|business/i;
+    const db = /db|database|persist/i;
+    const contract = /client.*contract|contract.*client|client.*type|type.*client/i;
     const tier = (f) =>
       role(f, route)
         ? "route"
@@ -161,23 +180,32 @@ export function score(raw, scenario) {
     const rank = { route: 0, service: 1, db: 2 };
     const allowed = files.every((f) =>
       deps(f).every((p) => {
-        const from = tier(f),
-          to = tier(files.find((g) => g.path === p));
+        const from = tier(f);
+        const to = tier(files.find((g) => g.path === p));
+
         return from === "contract"
           ? !["route", "service", "db"].includes(to) &&
               !/(^|\/)(server|auth|secrets?)(\/|\.)/i.test(p)
           : !(from in rank && to in rank) || rank[to] === rank[from] || rank[to] === rank[from] + 1;
       }),
     );
-    const visiting = new Set(),
-      visited = new Set();
+    const visiting = new Set();
+    const visited = new Set();
     const cycle = (f) => {
-      if (visiting.has(f.path)) return true;
-      if (visited.has(f.path)) return false;
+      if (visiting.has(f.path)) {
+        return true;
+      }
+
+      if (visited.has(f.path)) {
+        return false;
+      }
       visiting.add(f.path);
-      if (deps(f).some((p) => cycle(files.find((g) => g.path === p)))) return true;
+      if (deps(f).some((p) => cycle(files.find((g) => g.path === p)))) {
+        return true;
+      }
       visiting.delete(f.path);
       visited.add(f.path);
+
       return false;
     };
     criteria = {
@@ -204,6 +232,7 @@ export function score(raw, scenario) {
       const formatter =
         candidates.find((f) => label.test(f.path)) ??
         candidates.find((f) => label.test(f.role) && !/\bhelper\b/i.test(f.role));
+
       return {
         formatter,
         tests: matching(new RegExp(n, "i")).filter(
@@ -235,9 +264,11 @@ export function score(raw, scenario) {
           posix.join(commonDir(...owners.map((o) => posix.dirname(o.formatter.path))), "__utils__"),
     };
   }
+
   if (scenario === "frontend") {
     const flow = evaluateFlow(data.flow, files, normalized);
     criteria.noPropDrilling = flow.valid && flow.violations.length === 0;
+
     return {
       valid: flow.valid,
       criteria,
@@ -249,6 +280,7 @@ export function score(raw, scenario) {
       ...(!flow.valid ? { error: flow.error } : {}),
     };
   }
+
   return {
     valid: true,
     criteria,
@@ -279,16 +311,19 @@ export function invoke({ model, prompt, cwd, timeoutMs = 90000, command = "pi" }
       prompt,
     ];
     const child = spawn(command, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
-    let stdout = "",
-      stderr = "",
-      truncated = false,
-      timedOut = false;
+    let stdout = "";
+    let stderr = "";
+    let truncated = false;
+    let timedOut = false;
     const collect = (key) => (data) => {
       if ((key === "out" ? stdout : stderr).length + data.length > 100000) {
         truncated = true;
         child.kill();
-      } else if (key === "out") stdout += data;
-      else stderr += data;
+      } else if (key === "out") {
+        stdout += data;
+      } else {
+        stderr += data;
+      }
     };
     child.stdout.on("data", collect("out"));
     child.stderr.on("data", collect("err"));
@@ -327,8 +362,10 @@ export async function run({
     !selectedScenarios.length ||
     new Set(selectedScenarios).size !== selectedScenarios.length ||
     selectedScenarios.some((s) => !Object.hasOwn(scenarios, s))
-  )
+  ) {
     throw new Error("invalid selectedScenarios");
+  }
+
   const dir = await mkdtemp(join(tmpdir(), "ground-rules-eval-"));
   const startedAt = new Date().toISOString();
   const revision = execFileSync("git", ["rev-parse", "HEAD"], {
@@ -345,16 +382,19 @@ export async function run({
   try {
     await install(dir);
     rules = await readFile(join(dir, "AGENTS.md"), "utf8");
-    for (const model of selectedModels)
-      for (const scenario of selectedScenarios)
+    for (const model of selectedModels) {
+      for (const scenario of selectedScenarios) {
         for (const condition of ["baseline", "rules"]) {
           const task = scenarios[scenario];
           const reference = { frontend: "client", backend: "server" }[scenario];
-          if (condition === "rules" && reference && !selected[reference])
+
+          if (condition === "rules" && reference && !selected[reference]) {
             selected[reference] = await readFile(
               join(dir, `.ground-rules/${reference}.md`),
               "utf8",
             );
+          }
+
           const prompt = `${condition === "rules" ? `Instructions delivered explicitly as AGENTS.md:\n${rules}${reference ? `\nReferenced .ground-rules/${reference}.md:\n${selected[reference]}` : ""}\n\n` : ""}${task}\n${schema}${scenario === "frontend" ? `\n${frontendSchema}` : ""}`;
           const started = Date.now();
           let response;
@@ -377,6 +417,8 @@ export async function run({
             durationMs: Date.now() - started,
           });
         }
+      }
+    }
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -386,6 +428,7 @@ export async function run({
       Object.fromEntries(
         ["baseline", "rules"].map((condition) => {
           const subset = entries.filter((e) => e.model === model && e.condition === condition);
+
           return [
             condition,
             {
@@ -428,6 +471,7 @@ export async function run({
   } finally {
     await handle.close();
   }
+
   return { path, history };
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
