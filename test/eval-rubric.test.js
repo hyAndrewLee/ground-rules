@@ -45,7 +45,9 @@ test("recognize kebab-case focused hooks without counting arbitrary order state 
   const hook = plan.files.find((f) => f.path.endsWith("use-cart.ts"));
   const old = hook.path;
   hook.path = "app/orders/cart-state.ts"; // Role only says Cart state and actions, not hook.
-  for (const f of plan.files) f.imports = f.imports.map((p) => (p === old ? hook.path : p));
+  for (const f of plan.files) {
+    f.imports = f.imports.map((p) => (p === old ? hook.path : p));
+  }
   assert.equal(grade(plan, "frontend").criteria.focusedHooks, false);
 });
 

@@ -32,10 +32,11 @@ test("actual formatter paths take precedence over a helper description listing i
   assert.equal(grade(plan, "shared").passed, 4);
   const helper = plan.files[0];
   helper.path = "features/invoice/currency-conversion.ts";
-  for (const f of plan.files)
+  for (const f of plan.files) {
     f.imports = f.imports.map((p) =>
       p === "features/__utils__/currency-conversion.ts" ? helper.path : p,
     );
+  }
   assert.equal(grade(plan, "shared").criteria.nearestCommonOwner, false);
   plan.files.find((f) => f.path.endsWith("receipt/formatter.ts")).imports = [];
   assert.equal(grade(plan, "shared").criteria.bothImportShared, false);

@@ -27,12 +27,14 @@ test("fresh frontend-only probe retains all six attempts and exact prompt hashes
     history.entries.map((e) => `${e.model}:${e.condition}`),
     models.flatMap((model) => ["baseline", "rules"].map((condition) => `${model}:${condition}`)),
   );
-  for (const e of history.entries)
+  for (const e of history.entries) {
     assert.equal(createHash("sha256").update(e.prompt).digest("hex"), e.promptHash);
+  }
 });
-for (const e of history.entries)
+for (const e of history.entries) {
   test(`frozen result and current rescore: ${e.model} ${e.condition}`, () => {
     const now = score(e.raw, e.scenario);
+
     if (e.model === models[1] && e.condition === "baseline") {
       assert.equal(e.result.compliance, "violation");
       assert.equal(e.result.violations.length, 2);
@@ -49,8 +51,11 @@ for (const e of history.entries)
       assert.deepEqual(now.violations, [
         "page action prop: app/orders/components/EditOrderControl.tsx -> app/orders/components/EditOrderDialog.tsx.onClose (closeDialog)",
       ]);
-    } else assert.deepEqual(now, e.result);
+    } else {
+      assert.deepEqual(now, e.result);
+    }
   });
+}
 test("frozen pre-correction findings distinguish Terra drilling from recorded compliance and retain Luna/Sol errors", () => {
   const pair = (model) => history.entries.filter((e) => e.model === model).map((e) => e.result);
   const [baseline, rules] = pair(models[1]);
@@ -59,8 +64,9 @@ test("frozen pre-correction findings distinguish Terra drilling from recorded co
   assert.equal(baseline.violations.length, 2); // State and callback both drilled to dialog.
   assert.equal(rules.passed, 7);
   assert.equal(rules.hardFailure, false);
-  for (const model of [models[0], models[2]])
+  for (const model of [models[0], models[2]]) {
     assert.ok(pair(model).every((result) => !result.valid && result.hardFailure && result.error));
+  }
   assert.equal(history.summary[models[1]].baseline.violations, 1);
   assert.equal(history.summary[models[1]].baseline.errors, 0);
   assert.equal(history.summary[models[2]].rules.errors, 1);

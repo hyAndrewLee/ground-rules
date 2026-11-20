@@ -16,22 +16,26 @@ export function evaluateFlow(flow, files, normalized) {
     "page-module",
     "shared-module",
   ];
-  const array = Array.isArray,
-    unique = (xs) => new Set(xs).size === xs.length;
+  const array = Array.isArray;
+  const unique = (xs) => new Set(xs).size === xs.length;
+
   if (
     !flow ||
     flow.version !== 1 ||
     !["nodes", "contexts", "values", "renders", "props", "slots", "bindings"].every(
       (k) => array(flow[k]) && flow[k].length <= 160,
     )
-  )
+  ) {
     return invalid("missing arrays or version");
+  }
+
   const { nodes, contexts, values, renders, props, slots, bindings } = flow;
   const byFile = new Map(files.map((f) => [f.path, f]));
   const strings = (xs) =>
     array(xs) &&
     xs.every((x) => typeof x === "string" && x.length > 0 && x.length < 160) &&
     unique(xs);
+
   if (
     nodes.length !== files.length ||
     !nodes.every(
@@ -48,8 +52,10 @@ export function evaluateFlow(flow, files, normalized) {
         ),
     ) ||
     !unique(nodes.map((n) => n.file))
-  )
+  ) {
     return invalid("nodes must classify every file with typed ownership");
+  }
+
   const node = new Map(nodes.map((n) => [n.file, n]));
   const module = (n) => n.kind.endsWith("module");
   const deps = (path, dynamic = true) => [
@@ -59,10 +65,12 @@ export function evaluateFlow(flow, files, normalized) {
   const reaches = (from, to, next) => {
     const seen = new Set();
     const walk = (p) => p === to || (!seen.has(p) && (seen.add(p), next(p).some(walk)));
+
     return walk(from);
   };
   const within = (page, file) => file.startsWith(page.slice(0, page.lastIndexOf("/") + 1));
   const pages = nodes.filter((n) => n.kind === "page");
+
   if (
     !pages.length ||
     nodes.some((n) =>
@@ -72,16 +80,20 @@ export function evaluateFlow(flow, files, normalized) {
           !within(n.page, n.file) ||
           (n.kind === "page" && n.page !== n.file),
     )
-  )
+  ) {
     return invalid("page ownership");
+  }
+
   if (
     nodes.some(
       (n) =>
         (module(n) && ((n.reads ?? []).length || (n.uses ?? []).length)) ||
         (n.kind !== "reusable" && (n.publicProps ?? []).length),
     )
-  )
+  ) {
     return invalid("module or public prop metadata");
+  }
+
   if (
     nodes.some(
       (n) =>
@@ -92,8 +104,10 @@ export function evaluateFlow(flow, files, normalized) {
             (n.kind !== "page-module" || n.page !== p.file),
         ),
     )
-  )
+  ) {
     return invalid("page-local module/hook ownership");
+  }
+
   if (
     !contexts.length ||
     !contexts.every(
@@ -105,9 +119,12 @@ export function evaluateFlow(flow, files, normalized) {
         reaches(c.provider, c.file, (p) => deps(p, false)),
     ) ||
     !unique(contexts.map((c) => c.file))
-  )
+  ) {
     return invalid("context/provider references");
+  }
+
   const context = new Map(contexts.map((c) => [c.file, c]));
+
   if (
     !values.length ||
     !values.every(
@@ -120,8 +137,10 @@ export function evaluateFlow(flow, files, normalized) {
         !module(node.get(v.owner)),
     ) ||
     !unique(values.map((v) => v.id))
-  )
+  ) {
     return invalid("value declarations");
+  }
+
   const value = new Map(values.map((v) => [v.id, v]));
   const componentEdge = (e) =>
     e &&
@@ -131,9 +150,13 @@ export function evaluateFlow(flow, files, normalized) {
     !module(node.get(e.to)) &&
     e.from !== e.to &&
     deps(e.from).includes(e.to);
-  if (!renders.every(componentEdge) || !unique(renders.map((e) => `${e.from}:${e.to}`)))
+
+  if (!renders.every(componentEdge) || !unique(renders.map((e) => `${e.from}:${e.to}`))) {
     return invalid("render/import edges");
+  }
+
   const rendered = (e) => renders.some((r) => r.from === e.from && r.to === e.to);
+
   if (
     !props.every(
       (e) =>
@@ -144,8 +167,10 @@ export function evaluateFlow(flow, files, normalized) {
         /^[\w-]{1,80}$/.test(e.prop),
     ) ||
     !unique(props.map((e) => `${e.from}:${e.to}:${e.prop}`))
-  )
+  ) {
     return invalid("prop edges");
+  }
+
   if (
     !slots.every(
       (e) =>
@@ -155,8 +180,10 @@ export function evaluateFlow(flow, files, normalized) {
         /^[\w-]{1,80}$/.test(e.name) &&
         e.value === undefined,
     )
-  )
+  ) {
     return invalid("composition slots");
+  }
+
   if (
     !bindings.every(
       (e) =>
@@ -167,8 +194,10 @@ export function evaluateFlow(flow, files, normalized) {
         typeof e.attribute === "string" &&
         /^[\w-]{1,80}$/.test(e.attribute),
     )
-  )
+  ) {
     return invalid("native bindings");
+  }
+
   const roots = (page) => [
     page,
     ...nodes
@@ -176,13 +205,16 @@ export function evaluateFlow(flow, files, normalized) {
       .map((n) => n.file),
   ];
   const renderDeps = (p) => renders.filter((e) => e.from === p).map((e) => e.to);
+
   if (
     nodes.some(
       (n) =>
         n.page && !module(n) && !roots(n.page).some((root) => reaches(root, n.file, renderDeps)),
     )
-  )
+  ) {
     return invalid("unreachable owned component/provider");
+  }
+
   if (
     renders.some(
       (e) =>
@@ -190,20 +222,24 @@ export function evaluateFlow(flow, files, normalized) {
         node.get(e.from).page &&
         node.get(e.to).page !== node.get(e.from).page,
     )
-  )
+  ) {
     return invalid("render crosses page ownership");
-  for (const n of nodes)
+  }
+  for (const n of nodes) {
     for (const r of n.reads ?? []) {
-      const c = context.get(r.context),
-        provider = c && node.get(c.provider);
+      const c = context.get(r.context);
+      const provider = c && node.get(c.provider);
+
       if (
         !provider ||
         n.page !== provider.page ||
         !reaches(n.file, c.file, (p) => deps(p, false)) ||
         !r.values.every((id) => value.get(id)?.owner === c.provider)
-      )
+      ) {
         return invalid("unresolved, unimported or misowned context read");
+      }
     }
+  }
   const available = new Map(
     nodes.map((n) => [
       n.file,
@@ -214,36 +250,51 @@ export function evaluateFlow(flow, files, normalized) {
     ]),
   );
   // Propagation preserves provenance across every hop, including reusable components.
-  for (let i = 0; i < nodes.length; i++)
-    for (const e of props) if (available.get(e.from).has(e.value)) available.get(e.to).add(e.value);
+  for (let i = 0; i < nodes.length; i++) {
+    for (const e of props) {
+      if (available.get(e.from).has(e.value)) {
+        available.get(e.to).add(e.value);
+      }
+    }
+  }
   if (
     props.some((e) => !available.get(e.from).has(e.value)) ||
     bindings.some((e) => !available.get(e.from).has(e.value)) ||
     nodes.some((n) => (n.uses ?? []).some((id) => !value.has(id) || !available.get(n.file).has(id)))
-  )
+  ) {
     return invalid("value used/forwarded without a source");
+  }
+
   const violations = [];
   const coupled = (n) =>
     nodes.some((other) => other.page !== null && reaches(n.file, other.file, (p) => deps(p)));
-  for (const n of nodes.filter((n) => ["reusable", "shared-module"].includes(n.kind)))
-    if ((n.reads ?? []).length || coupled(n)) violations.push(`page-coupled ${n.kind}: ${n.file}`);
+  for (const n of nodes.filter((n) => ["reusable", "shared-module"].includes(n.kind))) {
+    if ((n.reads ?? []).length || coupled(n)) {
+      violations.push(`page-coupled ${n.kind}: ${n.file}`);
+    }
+  }
   for (const e of props) {
     const target = node.get(e.to);
+
     if (
       target.kind !== "reusable" ||
       coupled(target) ||
       !(target.publicProps ?? []).includes(e.prop)
-    )
+    ) {
       violations.push(
         `page ${value.get(e.value).kind} prop: ${e.from} -> ${e.to}.${e.prop} (${e.value})`,
       );
-    if (target.kind === "reusable" && !(target.publicProps ?? []).includes(e.prop))
+    }
+
+    if (target.kind === "reusable" && !(target.publicProps ?? []).includes(e.prop)) {
       violations.push(`undeclared public prop: ${e.to}.${e.prop}`);
+    }
   }
   const used = (n) => [
     ...(n.uses ?? []),
     ...bindings.filter((e) => e.from === n.file).map((e) => e.value),
   ];
+
   if (
     !pages.every((page) =>
       ["state", "action"].every((kind) =>
@@ -260,7 +311,9 @@ export function evaluateFlow(flow, files, normalized) {
         ),
       ),
     )
-  )
+  ) {
     return invalid("each page needs actual page-component use of provider state AND action");
+  }
+
   return { valid: true, violations };
 }
